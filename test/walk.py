@@ -86,7 +86,7 @@ with sync_playwright() as pw:
     A(g,'run');adv(g,20*60000);shot(g,'3-timer');g.reload();adv(g,800);chk('timer survives closing the app',g.locator('.clock').inner_text().startswith('20:'))
     A(g,'finish');chk('stopping early asks','Stop at 20' in T(g));X(g,'no')
     adv(g,26*60000);chk('45 minutes counts','7 left' in T(g));A(g,'finish');g.click('#dlg .go');adv(g,300)
-    chk('second must be outside','Must be outdoors' in T(g));A(g,'run');chk('asks inside the 3-hour gap','Start before' in T(g));X(g,'no')
+    chk('indoor first means outdoor required','Outdoor required' in g.locator('[data-task=w1]').inner_text());g.locator('[data-a=log][data-k=w1]').first.click();adv(g,200);chk('indoor is off the table',g.locator('[data-g=io][data-v="0"]').is_disabled() and 'Workout 1 was indoors' in T(g));shot(g,'3-req');shut(g);A(g,'run');chk('asks inside the 3-hour gap','Start before' in T(g));X(g,'no')
     A(g,'page',2);A(g,'book');g.fill('#book','A <b>book</b>');X(g,'ok');chk('book shows on the card','A <b>book</b>' in T(g));note(g,'Cold out');adv(g,1500)
     g.locator('[data-file]').first.set_input_files(os.path.join(ROOT,'icon-512.png'));g.wait_for_timeout(600);adv(g,1200);chk('photo saved',('View photo' in T(g) or 'Photo saved' in T(g)) and saved(g)=='Saved');shot(g,'3-mid')
     # the quick copy is wiped: everything must come back from the phone's database
@@ -133,6 +133,8 @@ with sync_playwright() as pw:
     g=page('2027-01-02T09:00:00');put(g,backup('2027-01-01',{'2027-01-01':f(**{**FULL,'wt':None})}));chk('next day waits for the weight','Add your Day 1 weight' in T(g) and g.locator('.card').count()==0);shot(g,'6-gate');g.locator('[data-t=days]').click();adv(g,200);chk('and the day is not counted','0 of 75 done' in T(g));g.locator('[data-t=today]').click();adv(g,200)
     A(g,'weigh');g.fill('#w-n','188.5');g.click('#dlg .go');adv(g,400);chk('weight in, today opens',g.locator('.card').count()==7 and 'Add your' not in T(g));g.locator('[data-t=days]').click();adv(g,200);chk('and it counts','1 of 75 done' in T(g))
     g=page('2027-01-02T09:00:00');put(g,backup('2027-01-01',{'2027-01-01':f(**{**FULL,'wt':None,'photo':None})}));chk('lists weight with what is missing','photo, weight' in T(g));A(g,'okay');X(g);chk('marking it done still asks for the weight','Add your Day 1 weight' in T(g))
+    g=page('2027-01-01T15:00:00');put(g,backup('2027-01-01',{'2027-01-01':f(w0=dict(kind='Run',min=45,end=1,out=True))}));chk('outdoor first leaves it open','required' not in g.locator('[data-task=w1]').inner_text());g.locator('[data-a=log][data-k=w1]').first.click();adv(g,200);chk('both choices work',not g.locator('[data-g=io][data-v="0"]').is_disabled());g.click('[data-g=io][data-v="1"]');g.click('[data-g=io][data-v="0"]');g.click('#dlg .go');adv(g,300);chk('indoor saves','Indoor · 45 min' in g.locator('[data-task=w1]').inner_text())
+    g=page('2027-01-01T15:00:00');put(g,backup('2027-01-01',{'2027-01-01':f(w0=dict(kind='Run',min=45,end=1,out=False))}));A(g,'run');chk('timer says it too','Outdoor required' in g.locator('[data-task=w1]').inner_text() and g.locator('[data-out=w1]').count()==0)
     # a day left unfinished
     two=backup('2027-01-01',{'2027-01-01':f(**FULL),'2027-01-02':f(**{**FULL,'photo':None})})
     g=page('2027-01-03T01:30:00');put(g,two);chk('1:30 am is still yesterday','Day 2' in g.locator('h1').text_content())
