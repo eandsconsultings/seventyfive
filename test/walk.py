@@ -11,7 +11,7 @@ def chk(n,c):
 STAND="Object.defineProperty(navigator,'standalone',{get:()=>true});"
 IPHONE='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
 def f(**k):return {**k,'t':{x:1 for x in k}}
-FULL=dict(w0=dict(kind='Run',min=45,end=1,out=True),w1=dict(kind='Lifting',min=50,end=2,out=False),oz=128,pages=10,photo=True,diet=True,clean=True)
+FULL=dict(w0=dict(kind='Run',min=45,end=1,out=True),w1=dict(kind='Lifting',min=50,end=2,out=False),oz=128,pages=10,photo=True,diet=True,clean=True,wt=190)
 def backup(start,days):return dict(app='seventyfive',v=1,profile=f(start=start,bed='22:30',past=[],okTo=None),days=days,photos={})
 with sync_playwright() as pw:
     b=pw.chromium.launch()
@@ -92,7 +92,7 @@ with sync_playwright() as pw:
     # the quick copy is wiped: everything must come back from the phone's database
     g.evaluate('localStorage.clear()');g.reload();adv(g,900);chk('survives losing the quick copy','40 / 128' in T(g) and note(g)=='Cold out')
     g.clock.fast_forward(16200000);adv(g,1200);g.locator('[data-a=log][data-k=w1]').first.click();adv(g,300);g.check('#l-out');g.click('#dlg .go');adv(g,300);[A(g,'sip',2) for _ in range(3)]
-    [g.locator('.ck[data-k='+k+']').click() for k in('diet','clean')];adv(g,300);chk('day complete screen','complete' in g.locator('h1').text_content() and '7 of 7' in T(g) and re.search('9[01] min',T(g)) and '1-day streak' in T(g) and '74 days left' in T(g));shot(g,'4-done')
+    [g.locator('.ck[data-k='+k+']').click() for k in('diet','clean')];adv(g,300);chk('not complete without a weight',g.locator('#top.won').count()==0 and 'Weight left' in T(g) and 'add your weight' in T(g));shot(g,'4-weight');A(g,'weight');A(g,'weigh');g.fill('#w-n','191');g.click('#dlg .go');adv(g,400);chk('day complete screen','complete' in g.locator('h1').text_content() and '7 of 7' in T(g) and re.search('9[01] min',T(g)) and '1-day streak' in T(g) and '74 days left' in T(g));shot(g,'4-done')
     A(g,'review');chk('review shows the list again',g.locator('.card').count()==7 and '7/7' in T(g));shot(g,'4-review');A(g,'flip',0);chk('unchecking goes back to the list','1 left' in T(g));A(g,'flip',0);chk('and finishing again celebrates',g.locator('#top.won').count()==1);A(g,'progress');chk('view my progress opens Days','1 of 75 done' in T(g));g.locator('[data-t=today]').click();adv(g,200);A(g,'review')
     chk('both diets show on today','No junk, high protein' in T(g));sheet(g,'diet');A(g,'diet',2);g.reload();adv(g,800);sheet(g,'diet');chk('diet change in settings sticks',g.input_value('#diet')=='No junk, high protein, low carb' and g.locator('[data-a=diet][aria-pressed=true]').count()==3)
     shut(g)
@@ -107,7 +107,7 @@ with sync_playwright() as pw:
     bk=json.load(open(dl.value.path()));chk('backup has the photo',len(bk['photos']['2027-01-01'])>1000)
     # weight: typed, then read off a picture
     g.click('[data-x=no]') if g.locator('#dlg[open] [data-x=no]').count() else None
-    g.locator('[data-t=today]').click();adv(g,200);(A(g,'review') if g.locator('[data-a=review]').count() else 0);A(g,'weight');A(g,'weigh');g.fill('#w-n','12');g.click('#dlg .go');chk('silly weight refused','like 187.4' in T(g));g.fill('#w-n','190,6');g.click('#dlg .go');adv(g,1200);chk('typed weight saved','190.6 lb' in T(g));A(g,'weight');chk('first weigh-in','First weigh-in' in T(g));shut(g)
+    g.locator('[data-t=today]').click();adv(g,200);(A(g,'review') if g.locator('[data-a=review]').count() else 0);A(g,'weight');A(g,'weigh');g.fill('#w-n','12');g.click('#dlg .go');chk('silly weight refused','like 187.4' in T(g));g.fill('#w-n','190,6');g.click('#dlg .go');adv(g,1200);chk('typed weight saved, button lit','190.6 lb' in T(g) and g.locator('.two1 .got').count()==1);g.locator('.two1').scroll_into_view_if_needed();g.evaluate('scrollTo(0,9999)');adv(g,700);shot(g,'4-lit');A(g,'weight');chk('first weigh-in','First weigh-in' in T(g));shut(g)
     for day,want in((2,'189.2'),(3,'187.4')):
         go(g,f'2027-01-0{day}T07:00:00');g.locator('[data-t=today]').last.click();adv(g,200);A(g,'weight')
         g.set_input_files('[data-scale]',os.path.join(ROOT,'..','test',f'scale-{day}.jpg'))
@@ -123,6 +123,9 @@ with sync_playwright() as pw:
     g.reload();adv(g,800);A(g,'pic');chk('restored photo opens',g.evaluate("document.querySelector('dialog img').naturalWidth")>400);X(g,'del');adv(g,200);X(g);g.reload();adv(g,800);chk('photo delete sticks',g.locator('.frame').count()==1)
     g=page('2027-01-03T12:00:00',account=False);signup(g,1);put(g,backup('2027-01-01',{'2027-01-01':f(**FULL)}));g.locator('[data-t=photos]').click();adv(g,200);chk('her outline',g.locator('.frame img').get_attribute('src')=='line-f.webp');shot(g,'5-photos-f');A(g,'pastpic');chk('picks the last day without one',g.input_value('#pp')=='2027-01-02');g.set_input_files('[data-pp]',os.path.join(ROOT,'icon-512.png'));g.wait_for_timeout(500);adv(g,600);chk('past photo lands on its day','Day 2' in g.locator('.log').inner_text());shot(g,'5-photos-one')
     A(g,'ptab',0);chk('timeline',g.locator('.tline img').count()==1);g.locator('[data-t=settings]').click();adv(g,200);chk('settings shows her','Female' in T(g) and pic(g)=='runner-f.webp')
+    g=page('2027-01-02T09:00:00');put(g,backup('2027-01-01',{'2027-01-01':f(**{**FULL,'wt':None})}));chk('next day waits for the weight','Add your Day 1 weight' in T(g) and g.locator('.card').count()==0);shot(g,'6-gate');g.locator('[data-t=days]').click();adv(g,200);chk('and the day is not counted','0 of 75 done' in T(g));g.locator('[data-t=today]').click();adv(g,200)
+    A(g,'weigh');g.fill('#w-n','188.5');g.click('#dlg .go');adv(g,400);chk('weight in, today opens',g.locator('.card').count()==7 and 'Add your' not in T(g));g.locator('[data-t=days]').click();adv(g,200);chk('and it counts','1 of 75 done' in T(g))
+    g=page('2027-01-02T09:00:00');put(g,backup('2027-01-01',{'2027-01-01':f(**{**FULL,'wt':None,'photo':None})}));chk('lists weight with what is missing','photo, weight' in T(g));A(g,'okay');X(g);chk('marking it done still asks for the weight','Add your Day 1 weight' in T(g))
     # a day left unfinished
     two=backup('2027-01-01',{'2027-01-01':f(**FULL),'2027-01-02':f(**{**FULL,'photo':None})})
     g=page('2027-01-03T01:30:00');put(g,two);chk('1:30 am is still yesterday','Day 2' in g.locator('h1').text_content())
