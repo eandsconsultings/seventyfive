@@ -2,11 +2,9 @@
 import datetime as D, functools, http.server, json, os, sys, tempfile, threading
 from playwright.sync_api import sync_playwright
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site')
-class H(http.server.SimpleHTTPRequestHandler):
-    def log_message(self,*a):pass
-srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT))
-threading.Thread(target=srv.serve_forever,daemon=True).start()
-URL=f'http://127.0.0.1:{srv.server_port}/';SHOTS=os.environ.get('SHOTS');bad=[];errs=[]
+import subprocess,re,time
+DATA=tempfile.mkdtemp();SRV=subprocess.Popen(['node',os.path.join(ROOT,'..','server','server.js')],env={**os.environ,'DATA_DIR':DATA,'PORT':'0','TRIES':'1000','SIGNUPS':'1000','NODE_ENV':'test'},stdout=subprocess.PIPE,text=True)
+PORT=int(re.search(r'\d+',SRV.stdout.readline())[0]);URL=f'http://localhost:{PORT}/';SHOTS=os.environ.get('SHOTS');bad=[];errs=[];N=[0]
 def chk(n,c):
     print('ok  ' if c else 'FAIL',n)
     if not c:bad.append(n)
@@ -18,12 +16,21 @@ def backup(start,days):return dict(app='seventyfive',v=1,profile=f(start=start,b
 with sync_playwright() as pw:
     b=pw.chromium.launch()
     def adv(g,ms):g.clock.run_for(ms);g.wait_for_timeout(150)
-    def page(when,w=390,h=844,dark=False,ua=None,init=STAND,sw='block'):
+    def page(when,w=390,h=844,dark=False,ua=None,init=STAND,sw='block',account=True):
         c=b.new_context(viewport={'width':w,'height':h},timezone_id='America/New_York',color_scheme='dark' if dark else 'light',device_scale_factor=2,user_agent=ua,service_workers=sw,accept_downloads=True)
-        g=c.new_page();g.on('pageerror',lambda e:errs.append(str(e)));g.on('console',lambda m:errs.append(m.text) if m.type=='error' and 'ERR_' not in m.text else None)
-        g.clock.install(time=D.datetime.fromisoformat(when+'-05:00'));g.add_init_script(init);g.goto(URL);adv(g,800);return g
+        g=c.new_page();g.on('pageerror',lambda e:errs.append(str(e)));g.on('console',lambda m:errs.append(m.text) if m.type=='error' and 'ERR_' not in m.text and 'status of 4' not in m.text else None)
+        g.clock.install(time=D.datetime.fromisoformat(when+'-05:00'));g.add_init_script(init);g.goto(URL);adv(g,800)
+        if account:signup(g)
+        return g
+    def signup(g,sex=0,pw='long enough 75'):
+        N[0]+=1;g.email=f'test{N[0]}@example.com';g.locator('[data-a=sex]').nth(sex).click();g.fill('#a-email',g.email);g.fill('#a-pw',pw);g.check('#a-adult');g.click('#auth .go');wait(g,'[data-a=gotcode]');g.code=g.locator('#code').inner_text();g.click('[data-a=gotcode]');wait(g,'#setup')
+    def wait(g,sel):
+        for _ in range(60):
+            adv(g,400)
+            if g.locator(sel).count():return
+        raise Exception('never saw '+sel+' '+g.locator('#app').inner_text()[:300])
     def go(g,when):g.clock.set_system_time(D.datetime.fromisoformat(when+'-05:00'));g.reload();adv(g,800)
-    T=lambda g:g.locator('body').inner_text().replace('\u00a0',' ')
+    T=lambda g:' '.join(g.locator('header,main,dialog,#toast').all_text_contents()).replace('\u00a0',' ')
     def A(g,a,i=0):g.locator(f'[data-a={a}]').nth(i).click();adv(g,300)
     def X(g,x='yes'):g.click(f'[data-x={x}]');adv(g,300)
     def shot(g,n):
@@ -31,13 +38,34 @@ with sync_playwright() as pw:
     def put(g,data):
         p=tempfile.mktemp('.json');json.dump(data,open(p,'w'));g.set_input_files('[data-restore]',p);adv(g,600)
     saved=lambda g:g.locator('#save').inner_text()
+    pic=lambda g:g.locator('#top .run').get_attribute('src')
+    # accounts
+    g=page('2027-01-01T09:20:00',account=False);chk('opens on create account','Create account' in T(g));chk('starts on the man',pic(g)=='runner-m.webp');shot(g,'0-signup')
+    A(g,'sex',1);chk('female swaps the photo',pic(g)=='runner-f.webp' and g.evaluate("(async()=>{const i=document.querySelector('#top .run');await i.decode();return i.naturalWidth})()")==441)
+    g.click('#auth .go');chk('asks for an email','full email' in T(g));g.fill('#a-email','ann@example.com');g.fill('#a-pw','short');chk('password rule counts down','5 more characters' in T(g));g.click('#auth .go');chk('short password refused','at least 10' in T(g).lower())
+    g.fill('#a-pw','correct horse 75');g.click('#auth .go');chk('must confirm 18','18 or older' in g.locator('#a-err').inner_text());g.check('#a-adult');shot(g,'0-signup-f');g.click('#auth .go');wait(g,'#code');code=g.locator('#code').inner_text();chk('recovery code shown',len(code)==19);shot(g,'0-code');A(g,'gotcode');wait(g,'#setup');chk('setup still has her photo',pic(g)=='runner-f.webp')
+    g.click('#setup .go');adv(g,400);A(g,'sip',1);g.fill('#note','from phone one');adv(g,1500);g.wait_for_timeout(300);adv(g,2000);chk('says saved',saved(g)=='Saved');chk('female photo stays',pic(g)=='runner-f.webp');shot(g,'2-day1-f')
+    h=page('2027-01-01T09:40:00',account=False);h.locator('[data-m=login]').click();adv(h,200);h.fill('#a-email','ann@example.com');h.fill('#a-pw','wrong password 1');h.click('#auth .go');h.wait_for_timeout(400);adv(h,300);chk('wrong password refused','do not match' in T(h));shot(h,'0-login')
+    h.fill('#a-pw','correct horse 75');h.click('#auth .go');wait(h,'#note');chk('second phone has the log',h.input_value('#note')=='from phone one' and '16 of 128' in T(h))
+    A(h,'sip',0);adv(h,1500);h.wait_for_timeout(300);adv(h,1500);A(g,'page',1);adv(g,1500);g.wait_for_timeout(300);adv(g,61000);g.wait_for_timeout(300);adv(g,1000);chk('two phones merge','24 of 128' in T(g) and '5 of 10' in T(g))
+    h.locator('[data-t=settings]').click();adv(h,300);shot(h,'5-settings-a');A(h,'sex',0);chk('can switch photo in settings',pic(h)=='runner-m.webp');A(h,'logout');X(h);wait(h,'#auth');chk('log out clears the phone',h.evaluate("Object.keys(localStorage).filter(k=>/^sf75:[a-f0-9]{18}/.test(k)).length")==0)
+    h.locator('[data-m=reset]').click();adv(h,200);h.fill('#a-email','ann@example.com');h.fill('#a-code',code.lower());h.fill('#a-pw','brand new pass');h.click('#auth .go');wait(h,'#code');A(h,'gotcode');wait(h,'#note');chk('recovery code works','24 of 128' in T(h))
+    A(g,'sip',0);adv(g,1500);g.wait_for_timeout(300);adv(g,1000);chk('old phone asked to log in again','Log in again' in T(g));g.fill('#a-pw','brand new pass');g.click('#auth .go');wait(g,'#note');adv(g,1500);g.wait_for_timeout(300);adv(g,1500);chk('nothing lost after logging back in','32 of 128' in T(g) and saved(g)=='Saved')
+    h.locator('[data-t=settings]').click();adv(h,200);A(h,'delacct');h.fill('#x-old','brand new pass');h.click('dialog .red');wait(h,'#auth');chk('account deleted',not [1 for r,_,f in os.walk(DATA+'/u') if 'log.json' in f])
+    # reminders, with the phone's push service stood in for
+    FAKE=STAND+"window.Notification=class{static permission='default';static async requestPermission(){return this.permission='granted'}};const sub={endpoint:'https://web.push.apple.com/test',options:{},unsubscribe:async()=>true,toJSON:()=>({endpoint:'https://web.push.apple.com/test',keys:{p256dh:'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',auth:'BTBZMqHH6r4Tts7J_aSIgg'}})};let on=null;Object.defineProperty(navigator,'serviceWorker',{value:{ready:Promise.resolve({pushManager:{getSubscription:async()=>on,subscribe:async o=>{window.__k=o.applicationServerKey.length;return on=sub}}}),register:async()=>({update:async()=>{}}),addEventListener(){} }});"
+    g=page('2027-01-01T09:20:00',init=FAKE);g.click('#setup .go');adv(g,400);chk('every task has a reminder button',g.locator('[data-a=remind]').count()==7)
+    A(g,'remind',0);shot(g,'6-remind');g.click('dialog .go');g.wait_for_timeout(400);adv(g,400);chk('reminder set',g.locator('[data-a=remind]').nth(0).inner_text().replace('\u00a0',' ').strip()=='7 am' and g.evaluate('__k')==65)
+    A(g,'remind',3);X(g,'two');chk('water every 2 hours',g.locator('.remrow').count()==7);X(g,'rm0');g.click('dialog .go');g.wait_for_timeout(400);adv(g,1500);g.wait_for_timeout(300);chk('water shows its count','6 reminders' in T(g));shot(g,'2-day1-rem')
+    ppl=json.load(open(DATA+'/people.json'));chk('server knows the times',any(u.get('rem',{}).get('w0')==['07:00'] and len(u.get('subs',[]))==1 for u in ppl['users'].values()))
+    g.locator('[data-t=settings]').click();adv(g,300);shot(g,'5-settings-r')
     # first morning
     g=page('2027-01-01T09:20:00');shot(g,'1-setup')
-    A(g,'diet',0);chk('tapping a diet fills the box',g.input_value('#s-diet')=='No fast food, sweets or soda');shot(g,'1-setup-picked')
-    A(g,'diet',1);chk('only one picked',g.locator('.pick [aria-pressed=true]').count()==1);g.fill('#s-diet','My own plan');chk('typing your own clears the pick',g.locator('.pick [aria-pressed=true]').count()==0);A(g,'diet',0);g.click('#setup .go');adv(g,500);shot(g,'2-day1')
+    A(g,'diet',0);chk('tapping a diet fills the box',g.input_value('#s-diet')=='No fast food, sweets or soda');(g.screenshot(path=f'{SHOTS}/1-setup-picked.png',full_page=True) if SHOTS else None)
+    A(g,'diet',1);chk('only one picked',g.locator('[data-a=diet][aria-pressed=true]').count()==1);g.fill('#s-diet','My own plan');chk('typing your own clears the pick',g.locator('[data-a=diet][aria-pressed=true]').count()==0);A(g,'diet',0);chk('setup matches the mockup, no extra question',g.locator('#setup [data-a=sex]').count()==0);g.click('#setup .go');adv(g,500);shot(g,'2-day1');chk('picture is third in the list',g.locator('.task h3').nth(2).text_content()=='Take progress picture')
     chk('day 1 with a latest start time','7 left' in T(g) and 'by 6 pm' in T(g))
     A(g,'sip',2);A(g,'sip',0);A(g,'sip',1);chk('warns on water too fast','last hour' in T(g));A(g,'unsip');chk('undo','40 of 128' in T(g))
-    A(g,'run');adv(g,20*60000);g.reload();adv(g,800);chk('timer survives closing the app',g.locator('.clock').inner_text().startswith('20:'))
+    A(g,'run');adv(g,20*60000);shot(g,'3-timer');g.reload();adv(g,800);chk('timer survives closing the app',g.locator('.clock').inner_text().startswith('20:'))
     A(g,'finish');chk('stopping early asks','Stop at 20' in T(g));X(g,'no')
     adv(g,26*60000);chk('45 minutes counts','6 left' in T(g));A(g,'finish');g.click('dialog .go');adv(g,300)
     chk('second must be outside','has to be outside' in T(g));A(g,'run');chk('asks inside the 3-hour gap','Start before' in T(g));X(g,'no')
@@ -45,11 +73,12 @@ with sync_playwright() as pw:
     g.set_input_files('[data-file]',os.path.join(ROOT,'icon-512.png'));g.wait_for_timeout(600);adv(g,1200);chk('photo saved','Photo saved' in T(g) and saved(g)=='Saved');shot(g,'3-mid')
     # the quick copy is wiped: everything must come back from the phone's database
     g.evaluate('localStorage.clear()');g.reload();adv(g,900);chk('survives losing the quick copy','40 of 128' in T(g) and g.input_value('#note')=='Cold out')
-    adv(g,16200000);A(g,'log',1);g.check('#l-out');g.click('dialog .go');adv(g,300);[A(g,'sip',2) for _ in range(3)]
+    g.clock.fast_forward(16200000);adv(g,1200);A(g,'log',1);g.check('#l-out');g.click('dialog .go');adv(g,300);[A(g,'sip',2) for _ in range(3)]
     A(g,'flip',0);A(g,'flip',1);chk('day complete','Everything is done' in T(g));shot(g,'4-done')
     chk('diet shows on today','No fast food, sweets or soda' in T(g));g.locator('[data-t=settings]').click();adv(g,200);A(g,'diet',2);g.reload();adv(g,800);chk('diet change in settings sticks','No bread' in g.input_value('#diet'))
     for v in('days','photos','rules','settings'):
         g.locator(f'[data-t={v}]').last.click();adv(g,300);shot(g,'5-'+v);chk(v+' fits',g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+    g.locator('[data-t=days]').click();adv(g,200);chk('notes are listed by day','Cold out' in T(g));g.locator('[data-t=settings]').click();adv(g,200)
     A(g,'backup');g.wait_for_timeout(300);chk('backup counts','1 day and 1 photo' in T(g))
     with g.expect_download() as dl:g.click('[data-x=yes]')
     bk=json.load(open(dl.value.path()));chk('backup has the photo',len(bk['photos']['2027-01-01'])>1000)
@@ -58,19 +87,19 @@ with sync_playwright() as pw:
     g.reload();adv(g,800);A(g,'pic');chk('restored photo opens',g.evaluate("document.querySelector('dialog img').naturalWidth")>400);X(g,'del');adv(g,200);X(g);g.reload();adv(g,800);chk('photo delete sticks',g.locator('.ph').count()==0)
     # a day left unfinished
     two=backup('2027-01-01',{'2027-01-01':f(**FULL),'2027-01-02':f(**{**FULL,'photo':None})})
-    g=page('2027-01-03T01:30:00');put(g,two);chk('1:30 am is still yesterday','Day 2' in g.locator('h1').inner_text())
-    go(g,'2027-01-03T09:00:00');chk('asks before failing',"Day 2 isn't finished" in T(g));shot(g,'6-ask');A(g,'missed');X(g);chk('restart','Day 1' in g.locator('h1').inner_text())
-    g.locator('[data-t=days]').click();adv(g,200);chk('old run kept','Ended on day 2' in T(g));go(g,'2027-01-04T09:00:00');g.locator('[data-t=today]').last.click();adv(g,200);chk('new run counts on','Day 2' in g.locator('h1').inner_text())
+    g=page('2027-01-03T01:30:00');put(g,two);chk('1:30 am is still yesterday','Day 2' in g.locator('h1').text_content())
+    go(g,'2027-01-03T09:00:00');chk('asks before failing',"Day 2 isn't finished" in T(g));shot(g,'6-ask');A(g,'missed');X(g);chk('restart','Day 1' in g.locator('h1').text_content())
+    g.locator('[data-t=days]').click();adv(g,200);chk('old run kept','Ended on day 2' in T(g));go(g,'2027-01-04T09:00:00');g.locator('[data-t=today]').last.click();adv(g,200);chk('new run counts on','Day 2' in g.locator('h1').text_content())
     # the finish, and a clock change on the way (March 14)
-    g=page('2027-03-16T20:00:00');put(g,backup('2027-01-01',{str(D.date(2027,1,1)+D.timedelta(i)):f(**FULL) for i in range(75)}));chk('day 75','Day 75' in T(g) and '75 days, done' in T(g));go(g,'2027-03-17T12:00:00');chk('finished','75 days, done' in g.locator('h1').inner_text())
+    g=page('2027-03-16T20:00:00');put(g,backup('2027-01-01',{str(D.date(2027,1,1)+D.timedelta(i)):f(**FULL) for i in range(75)}));chk('day 75','Day 75' in T(g) and '75 days, done' in T(g));shot(g,'9-day75');g.set_viewport_size({'width':360,'height':700});chk('Day 75 of 75 fits on one line',g.evaluate("(()=>{const h=document.querySelector('h1'),e=h.querySelector('em').getBoundingClientRect();return e.right<=innerWidth-8})()"));g.set_viewport_size({'width':390,'height':844});go(g,'2027-03-17T12:00:00');chk('finished','75 days, done' in g.locator('h1').text_content())
     put(g,{'x':1}) if g.locator('[data-restore]').count() else None
     # iPhone in Safari gets told to install; inside the app it does not
-    g=page('2027-01-01T09:20:00',ua=IPHONE,init='');chk('Safari shows install steps','Add to Home Screen' in T(g));shot(g,'7-install');g=page('2027-01-01T09:20:00',ua=IPHONE);chk('installed app goes straight in',g.locator('#setup').count()==1)
+    g=page('2027-01-01T09:20:00',ua=IPHONE,init='',account=False);chk('Safari shows install steps','Add to Home Screen' in T(g));shot(g,'7-install');g=page('2027-01-01T09:20:00',ua=IPHONE,account=False);chk('installed app goes straight in',g.locator('#auth').count()==1)
     for w,h,dk in((360,640,False),(390,844,True),(820,1100,False),(1280,800,False)):
         g=page('2027-01-03T12:00:00',w,h,dk);put(g,two);shot(g,f'8-{w}');chk(f'{w} wide fits',g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
         sm=g.evaluate("[...document.querySelectorAll('button,.btn')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.height<44||r.width<44)}).map(e=>e.textContent)");chk(f'{w} tap sizes {sm}',not sm)
     # no signal
-    g=page('2027-01-01T09:20:00',sw='allow');g.evaluate('navigator.serviceWorker.ready.then(()=>1)');g.wait_for_timeout(800);g.click('#setup .go');adv(g,400);srv.shutdown();srv.server_close()
-    g.reload();adv(g,1000);chk('opens with no signal','Day 1' in T(g));A(g,'sip',0);g.reload();adv(g,1000);chk('logs with no signal','8 of 128' in T(g));chk('font offline',g.evaluate("document.fonts.check('500 20px Archivo')"))
+    g=page('2027-01-01T09:20:00',sw='allow');g.evaluate('navigator.serviceWorker.ready.then(()=>1)');g.wait_for_timeout(800);g.click('#setup .go');adv(g,400);SRV.kill();SRV.wait()
+    g.reload();adv(g,1000);chk('opens with no signal','Day 1' in T(g));A(g,'sip',0);g.reload();adv(g,1000);chk('logs with no signal','8 of 128' in T(g));chk('says it is only on the phone','on phone' in saved(g));chk('font offline',g.evaluate("document.fonts.check('20px Display')"))
     b.close()
-print('errors',errs);sys.exit(1 if bad or errs else 0)
+SRV.kill();print('errors',errs);sys.exit(1 if bad or errs else 0)
