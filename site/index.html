@@ -77,7 +77,7 @@ dialog img{width:100%;border-radius:10px;display:block;max-height:66vh;object-fi
 .file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
 .sk{height:72px;background:var(--panel);border-radius:10px;margin-top:16px}
 ::placeholder{color:var(--soft);opacity:1}.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.pick button{justify-content:flex-start;min-height:54px;padding:10px 14px;gap:10px}.pick button::before{content:"";flex:none;width:17px;height:9px;margin-top:-5px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:rotate(-46deg);display:none}.pick [aria-pressed=true]{background:var(--tint);border-color:var(--go)}.pick [aria-pressed=true]::before{display:block}
-.ctl{position:relative;display:block;text-transform:none}.ctl>svg{position:absolute;left:16px;top:50%;margin-top:-13px;pointer-events:none;z-index:1}.ctl>svg.v{left:auto;right:16px}.ctl input{padding-left:56px}.ctl.pop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-height:0;cursor:pointer}.ctl b{display:flex;align-items:center;min-height:54px;padding:0 48px 0 56px;background:var(--panel);border:1.5px solid var(--edge);border-radius:12px;font-weight:600;font-size:19px}.ctl.pop:focus-within b{outline:3px solid var(--go);outline-offset:2px}
+.ctl{position:relative;display:block;text-transform:none}.ctl>svg{position:absolute;left:16px;top:50%;margin-top:-13px;pointer-events:none;z-index:1}.ctl>svg.v{left:auto;right:16px}.ctl input{padding-left:56px}.ctl.pop{overflow:hidden;border-radius:12px}.ctl.pop input{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%;max-width:100%;min-width:0;margin:0;height:100%;opacity:0;min-height:0;cursor:pointer}.ctl b{display:flex;align-items:center;min-height:54px;padding:0 48px 0 56px;background:var(--panel);border:1.5px solid var(--edge);border-radius:12px;font-weight:600;font-size:19px}.ctl.pop:focus-within b{outline:3px solid var(--go);outline-offset:-3px}
 .info{display:flex;gap:10px;align-items:center;margin-top:16px}
 #setup .lab{font-weight:600;text-transform:uppercase;display:block;margin:20px 0 8px}#setup .lab:first-child{margin-top:2px}#setup h2{margin-top:22px;font-size:clamp(23px,7vw,30px);letter-spacing:-.01em}#setup .ctl b,#setup input,#setup .pick button{min-height:50px}#setup .sm{font-size:14px}#setup .pick{gap:8px;margin:10px 0 8px}.thumbs button{background:none}select{appearance:none;-webkit-appearance:none;padding-right:44px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%23fff' stroke-width='1.5'%3E%3Cpath d='M6 9.500l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}
 .wi{color:var(--soft)}.wc{width:100%;height:auto;margin-top:14px;border-bottom:1px solid var(--line)}#crop{position:relative;touch-action:none;overflow:hidden;border-radius:12px;user-select:none;-webkit-user-select:none;max-width:calc(46vh*.75);margin:auto}#crop img{max-height:none;border-radius:0;-webkit-touch-callout:none;pointer-events:none}#cb{position:absolute;border:2.5px solid var(--go);border-radius:6px;box-shadow:0 0 0 2000px #0009;cursor:move}#cb i{position:absolute;right:-15px;bottom:-15px;width:30px;height:30px;border-radius:50%;background:var(--go);border:3px solid #000;cursor:nwse-resize}
@@ -87,6 +87,18 @@ dialog img{width:100%;border-radius:10px;display:block;max-height:66vh;object-fi
 .pw .bare{position:absolute;right:6px;top:50%;transform:translateY(-50%)}#auth .lab,dialog .lab{font-weight:600;text-transform:uppercase;display:block;margin:20px 0 8px}#auth>.lab:first-child{margin-top:2px}
 .notebtn{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:14px 0;font-weight:400}.notebtn .nt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;line-height:1.4;white-space:pre-line}
 .forgot{border:0;background:none;padding:8px 0;font-size:16px;text-decoration:underline;text-underline-offset:3px;margin-top:4px}#bio .wide{gap:12px;min-height:60px}.or{display:flex;align-items:center;gap:12px;margin:18px 0 -4px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+/* screens without the menu bar fit the phone, no scrolling */
+html{overscroll-behavior:none;overflow-x:hidden}
+body:has(#tabs[hidden]) main{padding-bottom:env(safe-area-inset-bottom)}body:has(#tabs[hidden]) #top{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}body:has(#tabs[hidden]) #top h1.t{margin:8px 0 6px -1px}body:has(#tabs[hidden]) section{padding-top:12px}
+#auth .lab,#setup .lab{margin:14px 0 6px}#auth input:not([type=checkbox]),#auth .pick button{min-height:50px}#auth .pick{margin:0}#auth .sw{margin-top:8px}#auth .wide,#setup .wide{min-height:55px}#auth #a-err:empty{display:none}#auth>p:last-child,#setup>p:last-child{margin-bottom:0!important}
+#setup .two{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.two small{font-weight:400;text-transform:none;color:var(--soft);font-size:14px}#setup h2{margin-top:14px}#setup .info{margin-top:10px}#setup .wide{margin-top:12px!important}#setup>p:last-child{margin-top:2px!important}#setup .lab{margin-top:11px}
+#setup .ctl b,#setup input,#setup .pick button{min-height:48px}#setup .pick{gap:7px;margin:8px 0 7px}#setup .pick button{padding-block:6px}#setup .sm{margin-top:5px!important}
+@media(max-width:410px){#setup .info{font-size:13.500px}}
+@media(max-height:830px){#setup .ctl b,#setup input,#setup .pick button{min-height:46px}#setup .pick button{padding-block:6px}#setup .pick{gap:6px;margin:6px 0}#setup .sm{margin-top:4px!important}#setup .lab{margin:10px 0 5px}#setup h2{margin-top:12px}#auth .lab{margin:8px 0 4px}#auth input:not([type=checkbox]),#auth .pick button{min-height:46px}#setup .pick button,#setup .ctl b,#setup input{min-height:44px}#top .run{height:220px}}
+@media(max-height:700px){body:has(#tabs[hidden]) #top h1.t{font-size:34px;margin-top:2px}body:has(#tabs[hidden]) #top h1.t em{display:inline;margin-left:.2em}body:has(#tabs[hidden]) #top{padding-top:calc(4px + env(safe-area-inset-top))}#top .run{height:150px;opacity:.5}#auth input:not([type=checkbox]),#auth .pick button,#auth .wide{min-height:46px}}
+.tbtn{width:100%;padding:0;border:0;background:none;display:block;text-align:left;min-height:0}.tbtn>b{width:100%}#dlg .tbtn#l-end-b>svg:first-child{display:none}#dlg #l-end-b>b{padding:0 36px 0 14px;font-size:18px}#dlg #l-end-b>svg.v{right:8px}
+.tnow{display:flex;align-items:center;justify-content:space-between;margin:14px 0 12px}.tnow output{font-size:58px;line-height:1;letter-spacing:-.01em}.tnow em{font-style:normal;color:var(--go);font-size:.6em}.tnow button{width:52px;min-height:52px;padding:0;border-radius:50%;font-size:26px}
+.tgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.tgrid.two2{grid-template-columns:1fr 1fr}.tgrid button{padding:0;min-height:48px;font-size:18px}.tgrid [aria-pressed=true]{background:var(--go);border-color:var(--go);color:#000}#tp .lab{font-weight:600;text-transform:uppercase;margin:16px 0 8px;font-size:15px}
 .steps{padding:0;margin:0 0 12px;list-style:none}.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:16px 0;border-bottom:1px solid var(--line);font-size:18px;font-weight:600;align-items:start}.steps b{font-size:36px;line-height:.9;color:var(--go)}.steps li p{margin-bottom:10px}.fake{display:inline-flex;align-items:center;gap:12px;background:#f2f2f4;color:#111;border-radius:12px;padding:10px 14px;font-weight:500;font-size:17px;min-height:46px}
 .point{position:fixed;bottom:10px;left:50%;margin-left:-26px;width:52px;height:52px;border-radius:50%;background:var(--go);color:#000;display:grid;place-items:center;z-index:6;animation:bob 1.1s ease-in-out infinite alternate}.point.pr{left:auto;right:16px;margin:0}@keyframes bob{to{transform:translateY(-12px)}}#inst{margin-bottom:16px}#inst .wide{background:var(--panel);font-size:25px;min-height:56px}
 .mark{height:38px;width:auto}.word{font-size:22px;line-height:1;color:#fff;border-left:1.5px solid #777;padding-left:12px;transform:none}#save{display:flex;gap:6px;align-items:center;font-size:15px}#top .bar>span:first-child{display:flex;align-items:center;gap:12px}
@@ -95,6 +107,7 @@ dialog img{width:100%;border-radius:10px;display:block;max-height:66vh;object-fi
 <main><div class="in" id="app"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></main>
 <nav id="tabs" aria-label="Sections" hidden><div></div></nav>
 <dialog id="dlg"></dialog>
+<dialog id="tp"></dialog>
 <div id="toast" role="status"></div>
 <script>
 {
@@ -115,7 +128,21 @@ const ic={today:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',days:
 Object.assign(ic,{cal:'<rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 9.500h17M8 3v4M16 3v4M8 13h.01M12 13h.01M16 13h.01M8 16.500h.01M12 16.500h.01"/>',moon:'<path d="M20 14.500A8.500 8.500 0 1 1 10 4a7 7 0 0 0 10 10.500z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>',pen:'<path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19 4 20zM13.500 7l3.500 3.500"/>',down:'<path d="M6 9.500l6 6 6-6"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/>',tick:'<path d="M5 12.500l5 5 9.500-10.500"/>',go:'<path d="M4 12h15M13 6l6 6-6 6"/>'});
 const nice=(t,v)=>!v?'Choose':t==='date'?fmtD(v,{month:'long',day:'numeric',year:'numeric'}):toD('2027-01-01')&&new Date(2027,0,1,...v.split(':')).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
 /* the phone's own picker underneath, readable text on top */
-const field=(i,type,id,v,x='')=>`<span class="ctl pop">${icon(i)}<b>${esc(nice(type,v))}</b><input type="${type}" id="${id}" value="${esc(v)}" ${x}>${icon('down').replace('<svg','<svg class="v"')}</span>`;
+const field=(i,type,id,v,x='')=>type==='time'?`<button type="button" class="ctl tbtn" id="${id}-b" data-time="${id}" aria-haspopup="dialog">${icon(i)}<b>${esc(nice(type,v))}</b>${icon('down').replace('<svg','<svg class="v"')}</button><input type="hidden" id="${id}" value="${esc(v)}" ${x}>`:`<span class="ctl pop">${icon(i)}<b>${esc(nice(type,v))}</b><input type="${type}" id="${id}" value="${esc(v)}" ${x}>${icon('down').replace('<svg','<svg class="v"')}</span>`;
+/* time picker: tap the hour, tap the minutes, AM or PM */
+function pickTime(id){const I=$('#'+id),B=$('#'+id+'-b'),T=$('#tp');let[h,m]=(I.value||'07:00').split(':').map(Number);
+  const title=B.closest('label')?.querySelector('span')?.textContent||document.querySelector(`label[for="${id}-b"]`)?.firstChild?.textContent||(B.closest('dialog')?'Pick a time':'Time');
+  const cell=(k,v,on,t)=>`<button type="button" data-${k}="${v}" aria-pressed="${on}">${t}</button>`;
+  const draw=f=>{const ap=h<12?0:1,h12=h%12||12;T.innerHTML=`<h2>${esc(title)}</h2><div class="tnow"><button type="button" data-step="-1" aria-label="One minute earlier">\u2212</button><output class="disp" aria-live="polite">${h12}:${p2(m)} <em>${ap?'PM':'AM'}</em></output><button type="button" data-step="1" aria-label="One minute later">+</button></div>
+    <div class="tgrid two2" role="group" aria-label="AM or PM">${cell('ap',0,!ap,'AM')}${cell('ap',1,ap===1,'PM')}</div>
+    <p class="lab">Hour</p><div class="tgrid" role="group" aria-label="Hour">${[...Array(12).keys()].map(i=>cell('h',i+1,i+1===h12,i+1)).join('')}</div>
+    <p class="lab">Minutes</p><div class="tgrid" role="group" aria-label="Minutes">${[...Array(12).keys()].map(i=>cell('m',i*5,i*5===m,':'+p2(i*5))).join('')}</div>
+    <button type="button" class="go wide" data-ok style="margin-top:20px"><span>Done</span></button>`;if(f)T.querySelector(f)?.focus({preventScroll:true})};
+  draw();T.onclick=e=>{if(e.target===T)return T.close();const b=e.target.closest('button');if(!b)return;const d=b.dataset;let f='';
+    if('ok'in d){I.value=p2(h)+':'+p2(m);B.querySelector('b').textContent=nice('time',I.value);T.close();I.dispatchEvent(new Event('change',{bubbles:true}));B.focus({preventScroll:true});return}
+    if(d.h){h=+d.h%12+(h>=12?12:0);f=`[data-h="${d.h}"]`}else if(d.m){m=+d.m;f=`[data-m="${d.m}"]`}else if(d.ap){h=h%12+(+d.ap?12:0);f=`[data-ap="${d.ap}"]`}else if(d.step){const t=(h*60+m+ +d.step+1440)%1440;h=Math.floor(t/60);m=t%60;f=`[data-step="${d.step}"]`}draw(f)};
+  T.showModal();T.scrollTop=0}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-time]');if(b){e.preventDefault();pickTime(b.dataset.time)}});
 const pen=h=>`<span class="ctl">${icon('pen')}${h}</span>`;
 document.addEventListener('input',e=>{const c=e.target.closest('.ctl.pop');if(c)c.querySelector('b').textContent=nice(e.target.type,e.target.value)});
 document.addEventListener('click',e=>{if(e.target.matches('.ctl.pop input')&&e.target.showPicker)try{e.target.showPicker()}catch{}});
@@ -311,7 +338,7 @@ function dayView(d){
   /* pages */
   const pg=x.pages||0;
   h+=`<div class="task"><div class="r">${ring(pg/10,T.pages)}</div><div><div class="hd"><h3>Reading</h3><b>${pg} <small class="soft">of 10 pages</small></b></div><p class="sm soft">Self-development or business, a real book</p><div class="c row"><button data-a="page" data-v="1" aria-label="Add 1 page">+1</button><button data-a="page" data-v="5" aria-label="Add 5 pages">+5</button><button data-a="page" data-v="10" aria-label="Add 10 pages">+10</button><button class="bare" data-a="page" data-v="-1" aria-label="Take one page off" ${pg?'':'disabled'}>−1</button></div><label class="f" style="margin-top:12px"><span class="sm">Book</span><input id="book" data-in="book" value="${esc(x.book??S.p.book??'')}" placeholder="What are you reading?" maxlength="120"></label>${now?remBtn('pages'):''}</div></div>`;
-  for(const[k,t,s]of[['diet','Followed my diet',S.p.diet||'Name your plan in Settings'],['clean','No cheat meals, no alcohol','Check it off at the end of the day']])
+  for(const[k,t,s]of[['diet','Followed my diet',dietLine()||'Name your plan in Settings'],['clean','No cheat meals, no alcohol','Check it off at the end of the day']])
     h+=`<div class="tickwrap"><button class="tick" data-a="flip" data-k="${k}" aria-pressed="${!!x[k]}">${ring(0,T[k])}<span><span style="font-weight:600;font-size:19px;display:block">${t}</span><span class="sm soft">${esc(s)}</span></span></button>${now?remBtn(k):''}</div>`;
   h+=`<section style="padding-top:30px"><h2><label for="note">Notes</label></h2><textarea id="note" style="margin-top:12px" data-in="note" rows="5" maxlength="8000" placeholder="What was hard, what worked">${esc(x.note||'')}</textarea><p class="sm soft" style="margin-top:8px">Saves as you type. Every day's notes are listed under Days.</p></section>`;
   if(x.ok)h+=`<p class="sm soft" style="margin-top:16px">You marked this day complete. <button class="bare" data-a="unok" data-d="${d}">Take that back</button></p>`;
@@ -362,7 +389,7 @@ function settingsView(){const c=cfg();head('Settings','Changes save as you make 
   <label class="f"><span>I usually go to bed at</span>${field('moon','time','bed',c.bed,'data-set="bed"')}<small>Used to work out your latest workout start and water pace.</small></label>
   <label class="f"><span>A new day starts at</span><select id="roll" data-set="roll">${hrs}</select><small>Anything you log before this counts for the day before. Night shift: pick a later hour.</small></label></section>
   <section><h2>Your plan</h2>
-  <label class="f" for="diet"><span>Diet plan</span></label>${picks('diet',S.p.diet)}${pen(`<input id="diet" data-set="diet" maxlength="120" value="${esc(S.p.diet||'')}" placeholder="Or type your own rules">`)}
+  <label class="f" for="diet"><span>Diet plan</span></label>${picks('diet',dietPicks())}${pen(`<input id="diet" data-set="diet" maxlength="200" value="${esc(S.p.diet||'')}" placeholder="Add your own rules">`)}
   <label class="f"><span>My bottle, in ounces</span><input id="bottle" data-set="bottle" inputmode="numeric" value="${c.bottle}"><small>Becomes one of the quick-add buttons.</small></label>
   <label class="f"><span>Water goal, in ounces</span><input id="goal" data-set="goal" inputmode="numeric" value="${c.goal}"><small>128 is the official gallon.</small></label>
   <label class="f"><span>Day 1</span>${field('cal','date','start',S.p.start,`data-set="start" max="${plus(today(),60)}"`)}<small>Your logged days stay on their own dates.</small></label></section>
@@ -381,9 +408,13 @@ function installView(){$('#tabs').hidden=true;const ua=navigator.userAgent,other
   return`<section><ol class="steps">${steps.map(([t,x],i)=>`<li><b class="disp">${i+1}</b><div><p>${t}</p>${x}</div></li>`).join('')}</ol><button class="bare" style="padding-left:0" data-a="anyway">Use it in the browser anyway</button></section>${other||pad?'':`<div class="point ${dots?'pr':''}" aria-hidden="true">${g('<path d="M12 4v15M5.500 12.500L12 19l6.500-6.500"/>')}</div>`}`}
 /* tap one to fill the box, then change the wording to fit */
 const DIETS=[['No junk','No fast food, sweets or soda'],['High protein','Protein at every meal, no sweets or fried food'],['Low carb','No bread, pasta, rice, potatoes or sugar'],['Whole foods','Meat, fish, eggs, fruit, vegetables and nuts, nothing processed'],['Mediterranean','Fish, chicken, vegetables, beans and olive oil, no sweets'],['Track macros','Log every meal and stay on my macros']];
-const picks=(id,v)=>`<div class="pick" role="group" aria-label="Common diets">${DIETS.map((x,i)=>`<button type="button" data-a="diet" data-i="${i}" data-for="${id}" aria-pressed="${v===x[1]}">${x[0]}</button>`).join('')}</div>`;
-const marks=id=>{for(const b of document.querySelectorAll(`[data-for=${id}]`))b.setAttribute('aria-pressed',DIETS[b.dataset.i][1]===$('#'+id).value.trim())};
-document.addEventListener('input',e=>{const q=e.target.id==='a-pw'&&$('#pw-rule');if(q){const n=10-e.target.value.length;q.textContent=n>9?'At least 10 characters':n>0?n+' more character'+(n>1?'s':''):'Long enough'}if(/^(s-)?diet$/.test(e.target.id))marks(e.target.id)});
+/* one pick fills in its rule, several fill in their names, and wording typed by hand is never replaced */
+const dietPicks=()=>Array.isArray(S.p.diets)?S.p.diets.filter(n=>DIETS.some(x=>x[0]===n)):DIETS.filter(x=>x[1]===S.p.diet).map(x=>x[0]);
+const dietText=L=>!L.length?'':L.length===1?DIETS.find(x=>x[0]===L[0])[1]:L.map((n,i)=>i?n.toLowerCase().replace('mediterranean','Mediterranean'):n).join(', ');
+const dietLine=()=>{const L=dietPicks(),t=(S.p.diet||'').trim(),a=dietText(L);return!t||t===a?a:L.length?a.replace(/\.?$/,'. ')+t:t};
+const onPicks=id=>[...document.querySelectorAll(`[data-for=${id}][aria-pressed=true]`)].map(b=>DIETS[b.dataset.i][0]);
+const picks=(id,L)=>`<div class="pick" role="group" aria-label="Common diets, pick one or more">${DIETS.map((x,i)=>`<button type="button" data-a="diet" data-i="${i}" data-for="${id}" aria-pressed="${L.includes(x[0])}">${x[0]}</button>`).join('')}</div>`;
+document.addEventListener('input',e=>{const q=e.target.id==='a-pw'&&$('#pw-rule');if(q){const n=10-e.target.value.length;q.textContent=n>9?'At least 10 characters':n>0?n+' more character'+(n>1?'s':''):'Long enough'}});
 let authMode=LS.get('sf75:user')||LS.get('sf75:was')?'login':'signup',authMsg='',code='';
 const eye=(id,l,ac)=>`<label class="lab" for="${id}">${l}</label><span class="ctl pw"><input id="${id}" type="password" autocomplete="${ac}" maxlength="200" required style="padding-left:16px;padding-right:76px"><button type="button" class="bare" data-a="eye" data-for="${id}">Show</button></span>`;
 const rule=`<p class="sm soft" id="pw-rule" style="margin-top:8px">At least 10 characters</p>`;
@@ -512,13 +543,13 @@ function weightChart(){const L=weights();if(!L.length)return'<p class="soft" sty
   return top+`<svg class="wc" viewBox="0 0 320 118" role="img" aria-label="Weight from ${lb(a)} to ${lb(z)} pounds over ${L.length} weigh-ins"><polyline points="${pts.join(' ')}" fill="none" stroke="var(--go)" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>${pts.length<26?pts.map(q=>`<circle cx="${q.split(',')[0]}" cy="${q.split(',')[1]}" r="3.500" fill="#000" stroke="var(--go)" stroke-width="2"/>`).join(''):''}</svg>`}
 
 function setupView(){head('75 days.<em>7 daily habits.</em>','Make today Day 1.','','t',0,'full');$('#tabs').hidden=true;
-  return`<form id="setup"><label class="lab" for="s-start">Start date</label>${field('cal','date','s-start',ymd(new Date()),'required')}<p class="sm soft" style="margin-top:8px">Earlier days are marked complete. You can edit them later.</p>
-  <h2><label for="s-diet">What diet are you following?</label></h2>${picks('s-diet','')}${pen('<input id="s-diet" maxlength="120" placeholder="Or type your own rules">')}<p class="sm soft" style="margin-top:8px">Choose a preset and edit it to fit your goals.</p>
-  <label class="lab" for="s-bed">Usual bedtime</label>${field('moon','time','s-bed','22:30','required')}<p class="sm soft" style="margin-top:8px">Used to calculate your latest workout start time.</p>
-  <p class="sm info">${icon('info')}<span>If you have a health condition, check with your doctor before starting.</span></p>
+  return`<form id="setup"><label class="lab" for="s-start">Start date</label>${field('cal','date','s-start',ymd(new Date()),'required')}<p class="sm soft" id="s-note" style="margin-top:8px" hidden>Earlier days are marked complete. You can edit them later.</p>
+  <h2><label for="s-diet">What diet are you following?</label></h2>${picks('s-diet',[])}${pen('<input id="s-diet" maxlength="200" placeholder="Add your own rules">')}<p class="sm soft" style="margin-top:8px">Pick as many as you follow. Edit the wording to fit.</p>
+  <label class="lab two" for="s-bed-b">Usual bedtime<small>sets your latest workout start</small></label>${field('moon','time','s-bed','22:30')}
+  <p class="sm info">${icon('info')}<span>Health condition? See your doctor before starting.</span></p>
   <button class="go wide" style="margin-top:18px"><span id="s-go">Start Day 1</span>${icon('go').replace(/"24"/g,'"34"').replace('1.500"','2.600"')}</button>
-  <p class="sm soft" style="text-align:center;margin:12px 0 30px"><label style="color:#fff;text-decoration:underline;position:relative;display:inline-block;padding:12px 0">Restore a backup<input type="file" accept=".json,application/json" data-restore aria-label="Restore a backup" style="position:absolute;inset:0;opacity:0;min-height:0;height:100%;padding:0"></label></p></form>`}
-document.addEventListener('input',e=>{if(e.target.id==='s-start'&&e.target.value){const n=diff(e.target.value,today())+1;$('#s-go').textContent='Start Day '+Math.max(1,n);$('#top .say').textContent=n===1?'Make today Day 1.':n>1?'You are on day '+n+'.':'Day 1 is '+fmtD(e.target.value,{weekday:'long',month:'long',day:'numeric'})+'.'}});
+</form>`}
+document.addEventListener('input',e=>{if(e.target.id==='s-start'&&e.target.value){const n=diff(e.target.value,today())+1;$('#s-note').hidden=n<2;$('#s-go').textContent='Start Day '+Math.max(1,n);$('#top .say').textContent=n===1?'Make today Day 1.':n>1?'You are on day '+n+'.':'Day 1 is '+fmtD(e.target.value,{weekday:'long',month:'long',day:'numeric'})+'.'}});
 
 function draw(){
   if(!user||expired||authMode==='code'||authMode==='bio'){if(mustInstall&&!anyway&&!user){head('Put it on<em>your phone.</em>','It opens full screen, works with no signal and can remind you.','','t',0,'full');$('#app').innerHTML=installView();return}
@@ -537,12 +568,12 @@ function draw(){
 }
 /* never rebuild the page under someone who is typing */
 let later=false;
-const typing=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='file'&&$('#app').contains(a)};
+const typing=()=>{if($('#tp').open)return true;const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='file'&&$('#app').contains(a)};
 function soft(){if(typing()){later=true;return}later=false;draw()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(later&&!typing())soft()},60));
 function tick(){for(const e of document.querySelectorAll('[data-clock]')){const s=Math.max(0,Math.floor((Date.now()-e.dataset.clock)/1000)),h=Math.floor(s/3600);e.textContent=(h?h+':'+p2(Math.floor(s/60)%60):Math.floor(s/60))+':'+p2(s%60)}}
 let lastMin='',lastRun='';
-setInterval(()=>{tick();const m=today()+Math.floor(Date.now()/MIN),x=D(today()),r=[fin(x.w0),fin(x.w1)].join();if(m!==lastMin||r!==lastRun){lastMin=m;lastRun=r;if(ready&&S.p.start&&(tab==='today'||view)&&!$('#dlg').open)soft()}},1000);
+setInterval(()=>{tick();const m=today()+Math.floor(Date.now()/MIN),x=D(today()),r=[fin(x.w0),fin(x.w1)].join();if(m!==lastMin||r!==lastRun){lastMin=m;lastRun=r;if(ready&&S.p.start&&(tab==='today'||view)&&!$('#dlg').open&&!$('#tp').open)soft()}},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){soft();flush();sync()}});
 addEventListener('online',()=>{net='';wait2=3000;sync()});addEventListener('offline',()=>{net='off';badge()});
 let tt;function toast(m){$('#toast').textContent=m;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',4500)}
@@ -559,7 +590,7 @@ function logSheet(d,k){
   const w=D(d)[k]||{},o=D(d)[k==='w0'?'w1':'w0'],kinds=['Walk','Run','Lifting','Bike','Labor','Other'],has=w.min&&!w.run,now=d===today();
   const e=w.end||(now?Date.now():at(d,k==='w0'?'08:00':'17:00')),ed=new Date(e);
   show(`<form><h2>${k==='w0'?'Workout 1':'Workout 2'}</h2><fieldset style="border:0;padding:0;margin:16px 0 0"><legend style="font-weight:500;margin-bottom:8px;padding:0">What did you do?</legend><div class="chips">${kinds.map((n,i)=>`<label><input type="radio" name="kind" value="${n}" ${(kinds.includes(w.kind)?w.kind:'Walk')===n?'checked':''}><span>${n}</span></label>`).join('')}</div></fieldset>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label class="f"><span>Minutes</span><input id="l-min" inputmode="numeric" value="${w.min||45}"></label><label class="f"><span>Finished at</span><input id="l-end" type="time" value="${p2(ed.getHours())}:${p2(ed.getMinutes())}"></label></div><p id="l-err" class="sm warn" role="alert"></p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label class="f"><span>Minutes</span><input id="l-min" inputmode="numeric" value="${w.min||45}"></label><label class="f"><span>Finished at</span>${field('today','time','l-end',p2(ed.getHours())+':'+p2(ed.getMinutes()))}</label></div><p id="l-err" class="sm warn" role="alert"></p>
   <label class="sw"><input type="checkbox" id="l-out" ${w.out||(!has&&fin(o)&&!o.out)?'checked':''}>It was outside</label>
   <div class="acts"><button type="button" data-x="${has?'del':'no'}">${has?'Remove':'Cancel'}</button><button class="go">Save workout</button></div></form>`,x=>{
     if(x==='no')return;if(x==='del'){setDay(d,{[k]:null});return}
@@ -601,6 +632,7 @@ async function backup(){toast('Collecting your photos');const photos={};for(cons
   const b=new Blob([JSON.stringify({app:'seventyfive',v:1,profile:S.p,days:S.days,photos})],{type:'application/json'});
   show(`<h2>Backup ready</h2><p style="margin-top:8px">${Object.keys(S.days).length} day${Object.keys(S.days).length===1?'':'s'} and ${n} photo${n===1?'':'s'}, ${Math.max(.1,b.size/1e6).toFixed(1)} MB. Choose Save to Files when asked.</p><div class="acts"><button data-x="no">Cancel</button><button class="go" data-x="yes">Save it</button></div>`,x=>{if(x==='yes')saveFile('seventyfive-backup-'+today()+'.json',b).then(k=>{if(k){setP({lastBackup:today()});soft()}})})}
 async function restore(f){try{const j=JSON.parse(await f.text());if(j.app!=='seventyfive'||!j.profile||!j.days)throw 0;
+  const blank=!Object.values(S.days).some(d=>d.oz||d.pages||d.w0||d.w1||d.thumb||d.diet||d.clean||d.note);if(blank){const n=Date.now();for(const k in j.profile.t)if(k!=='sex')j.profile.t[k]=Math.max(n,(S.p.t[k]||0)+1)}
   S.p=merge(S.p,j.profile);S.dirty.add('p');for(const d in j.days)if(isDate(d)){S.days[d]=merge(S.days[d],j.days[d]);S.dirty.add(d)}
   for(const d in j.photos||{})if(isDate(d.replace(/w$/,''))&&PK(d).thumb&&/^data:image\//.test(j.photos[d])&&j.photos[d].length<6000000){pics[d]=j.photos[d];S.dirty.add('#'+d)}
   keep();flush();document.activeElement?.blur();draw();toast('Backup restored')}catch{toast('That is not a backup from this app. Nothing was changed.')}}
@@ -613,7 +645,7 @@ const go=()=>{scrollTo(0,0);draw()};
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   if(b.dataset.a==='sex'){const k=b.dataset.k;if(user)setP({sex:k});else whoPick=k;for(const q of document.querySelectorAll('[data-a=sex]'))q.setAttribute('aria-pressed',q.dataset.k===k);const im=$('#top .run');if(im)im.src='runner-'+k+'.webp';return}
-  if(b.dataset.a==='diet'){const f=$('#'+b.dataset.for);f.value=DIETS[b.dataset.i][1];marks(f.id);f.dispatchEvent(new Event('change',{bubbles:true}));return}const a=b.dataset.a,d=view||today(),x=D(d),k=b.dataset.k;
+  if(b.dataset.a==='diet'){const f=$('#'+b.dataset.for),was=dietText(onPicks(f.id)),mine=f.value.trim()&&f.value.trim()!==was;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');const L=onPicks(f.id);if(!mine)f.value=dietText(L);if(f.id==='diet')setP({diets:L,diet:f.value.trim()});return}const a=b.dataset.a,d=view||today(),x=D(d),k=b.dataset.k;
   if(document.activeElement&&document.activeElement!==b&&!['eye','copycode'].includes(a))document.activeElement.blur();
   if(a==='auth'){const em=$('#a-email')?.value;authMode=b.dataset.m;authMsg='';draw();if(em&&$('#a-email'))$('#a-email').value=em;return}
   if(a==='eye'){const i=$('#'+b.dataset.for),s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'Hide':'Show';return}
@@ -672,7 +704,7 @@ document.addEventListener('change',e=>{const t=e.target,d=view||today();
 let nt;document.addEventListener('input',e=>{const k=e.target.dataset.in;if(!k)return;const d=view||today(),v=e.target.value;clearTimeout(nt);later=true;
   const o=S.days[d]||(S.days[d]={t:{}});put(o,{[k]:v});S.dirty.add(d);keep();badge();if(k==='book'&&d===today()){put(S.p,{book:v});S.dirty.add('p');keep()}nt=setTimeout(flush,900)});
 document.addEventListener('submit',e=>{if(e.target.id==='auth'){e.preventDefault();return doAuth(e.target)}if(e.target.id!=='setup')return;e.preventDefault();const s=$('#s-start').value,y=plus(today(),-1);if(!s)return;
-  setP({start:s,diet:$('#s-diet').value.trim(),bed:$('#s-bed').value||'22:30',okTo:s<=y?y:null,past:[]});document.activeElement?.blur();tab='today';later=false;navigator.storage?.persist?.().catch(()=>{});go()});
+  setP({start:s,diets:onPicks('s-diet'),diet:$('#s-diet').value.trim(),bed:$('#s-bed').value||'22:30',okTo:s<=y?y:null,past:[]});document.activeElement?.blur();tab='today';later=false;navigator.storage?.persist?.().catch(()=>{});go()});
 
 /* ---------- start ---------- */
 function boot(h={}){if(h&&h.tab){tab=h.tab;view=h.view||null}try{const u=JSON.parse(LS.get('sf75:user'));if(u&&/^[a-f0-9]{18}$/.test(u.id))user=u}catch{}
@@ -683,7 +715,7 @@ addEventListener('pagehide',()=>{try{sessionStorage.setItem('sf75:at',JSON.strin
 boot(back);
 /* updates arrive by themselves, and never while something is being typed */
 if('serviceWorker'in navigator&&location.protocol!=='file:'){let had=!!navigator.serviceWorker.controller;let fresh=false;
-  let reg=null;const swap=()=>{if(fresh&&!typing()&&!dlg.open&&!S.dirty.size&&!busy&&!$('#auth')&&!$('#setup'))location.reload()};
+  let reg=null;const swap=()=>{if(fresh&&!typing()&&!dlg.open&&!$('#tp').open&&!S.dirty.size&&!busy&&!$('#auth')&&!$('#setup'))location.reload()};
   const look=()=>{if(reg&&!document.hidden)reg.update().catch(()=>{});swap()};
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>{reg=g}).catch(()=>{});
   document.addEventListener('visibilitychange',look);addEventListener('online',look);setInterval(look,10*60000);setInterval(swap,5000);

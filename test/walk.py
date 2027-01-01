@@ -30,13 +30,15 @@ with sync_playwright() as pw:
             if g.locator(sel).count():return
         raise Exception('never saw '+sel+' '+g.locator('#app').inner_text()[:300])
     def go(g,when):g.clock.set_system_time(D.datetime.fromisoformat(when+'-05:00'));g.reload();adv(g,800)
-    T=lambda g:' '.join(g.locator('header,main,dialog,#toast').all_text_contents()).replace('\u00a0',' ')
+    T=lambda g:' '.join(g.locator('header,main,#dlg,#toast').all_text_contents()).replace('\u00a0',' ')
     def A(g,a,i=0):g.locator(f'[data-a={a}]').nth(i).click();adv(g,300)
     def X(g,x='yes'):g.click(f'[data-x={x}]');adv(g,300)
     def shot(g,n):
         if SHOTS:g.screenshot(path=f'{SHOTS}/{n}.png')
     def put(g,data):
-        p=tempfile.mktemp('.json');json.dump(data,open(p,'w'));g.set_input_files('[data-restore]',p);adv(g,600)
+        if g.locator('#setup').count():g.click('#setup .go');adv(g,500)
+        g.locator('[data-t=settings]').last.click();adv(g,200)
+        p=tempfile.mktemp('.json');json.dump(data,open(p,'w'));g.set_input_files('[data-restore]',p);adv(g,600);g.locator('[data-t=today]').last.click();adv(g,300)
     saved=lambda g:g.locator('#save').inner_text()
     pic=lambda g:g.locator('#top .run').get_attribute('src')
     # accounts
@@ -48,7 +50,7 @@ with sync_playwright() as pw:
     h=page('2027-01-01T09:40:00',account=False);h.locator('[data-m=login]').click();adv(h,200);h.fill('#a-email','ann@example.com');h.fill('#a-pw','wrong password 1');h.click('#auth .go');h.wait_for_timeout(400);adv(h,300);chk('wrong password refused','do not match' in T(h));shot(h,'0-login')
     h.fill('#a-pw','correct horse 75');h.click('#auth .go');wait(h,'#note');chk('second phone has the log',h.input_value('#note')=='from phone one' and '16 of 128' in T(h))
     A(h,'sip',0);adv(h,1500);h.wait_for_timeout(300);adv(h,1500);A(g,'page',1);adv(g,1500);g.wait_for_timeout(300);adv(g,61000);g.wait_for_timeout(300);adv(g,1000);chk('two phones merge','24 of 128' in T(g) and '5 of 10' in T(g))
-    h.locator('[data-t=settings]').click();adv(h,300);shot(h,'5-settings-a');A(h,'sex',0);chk('can switch photo in settings',pic(h)=='runner-m.webp');A(h,'logout');X(h);wait(h,'#auth');chk('log out clears the phone',h.evaluate("Object.keys(localStorage).filter(k=>/^sf75:[a-f0-9]{18}/.test(k)).length")==0)
+    h.locator('[data-t=settings]').click();adv(h,300);shot(h,'5-settings-a');A(h,'sex',0);h.click('#bed-b');h.click('#tp [data-h="11"]');h.click('#tp [data-m="0"]');h.click('#tp [data-ok]');adv(h,300);chk('bedtime change saves',h.evaluate("document.querySelector('#bed').value")=='23:00' and 'Saved' in T(h));chk('can switch photo in settings',pic(h)=='runner-m.webp');A(h,'logout');X(h);wait(h,'#auth');chk('log out clears the phone',h.evaluate("Object.keys(localStorage).filter(k=>/^sf75:[a-f0-9]{18}/.test(k)).length")==0)
     h.locator('[data-m=reset]').click();adv(h,200);h.fill('#a-email','ann@example.com');h.fill('#a-code',code.lower());h.fill('#a-pw','brand new pass');h.click('#auth .go');wait(h,'#code');A(h,'gotcode');wait(h,'#note');chk('recovery code works','24 of 128' in T(h))
     A(g,'sip',0);adv(g,1500);g.wait_for_timeout(300);adv(g,1000);chk('old phone asked to log in again','Log in again' in T(g));g.fill('#a-pw','brand new pass');g.click('#auth .go');wait(g,'#note');adv(g,1500);g.wait_for_timeout(300);adv(g,1500);chk('nothing lost after logging back in','32 of 128' in T(g) and saved(g)=='Saved')
     h.locator('[data-t=settings]').click();adv(h,200);A(h,'delacct');h.fill('#x-old','brand new pass');h.click('dialog .red');wait(h,'#auth');chk('account deleted',not [1 for r,_,f in os.walk(DATA+'/u') if 'log.json' in f])
@@ -57,33 +59,33 @@ with sync_playwright() as pw:
     g.locator('[data-a=sex]').nth(0).click();g.fill('#a-email','face@example.com');g.fill('#a-pw','long enough 75');g.check('#a-adult');g.click('#auth .go');wait(g,'[data-a=gotcode]');g.click('[data-a=gotcode]');wait(g,'[data-a=bioyes]');shot(g,'0-face-offer');g.wait_for_timeout(300);g.click('[data-a=bioyes]');wait(g,'#setup');chk('Face ID turns on at sign up',True)
     g.click('#setup .go');adv(g,400);A(g,'sip',1);adv(g,1500);g.wait_for_timeout(300);adv(g,600);g.locator('[data-t=settings]').click();adv(g,300);chk('settings can turn it off','Turn off Face ID' in T(g));A(g,'logout');X(g);wait(g,'#a-pw');g.wait_for_timeout(300)
     chk('forgot password is a clear button',g.locator('.forgot').is_visible());chk('Face ID is the big button',g.locator('#bio .go').is_visible());shot(g,'0-face-login');g.click('[data-a=biologin]');wait(g,'#note');chk('logs in with Face ID, log is back','16 of 128' in T(g))
-    g.locator('[data-t=settings]').click();adv(g,300);A(g,'newpw');chk('old password not needed after Face ID',g.locator('#x-old').count()==0);g.fill('#x-new','fresh password 1');g.click('dialog .go');g.wait_for_timeout(500);adv(g,300);chk('new password saved','Password changed' in T(g))
-    A(g,'bioff');X(g);g.wait_for_timeout(300);adv(g,300);chk('turns off','Turn on Face ID' in T(g));A(g,'bioset');g.fill('#x-old','fresh password 1');g.click('dialog .go');g.wait_for_timeout(400);adv(g,300);shot(g,'0-face-tap');cd.send('WebAuthn.disable');cd.send('WebAuthn.enable');cd.send('WebAuthn.addVirtualAuthenticator',{'options':{'protocol':'ctap2','transport':'internal','hasResidentKey':True,'hasUserVerification':True,'isUserVerified':True,'automaticPresenceSimulation':True}});X(g);g.wait_for_timeout(500);adv(g,400);chk('turns back on from settings','Turn off Face ID' in T(g))
+    g.locator('[data-t=settings]').click();adv(g,300);A(g,'newpw');chk('old password not needed after Face ID',g.locator('#x-old').count()==0);g.fill('#x-new','fresh password 1');g.click('#dlg .go');g.wait_for_timeout(500);adv(g,300);chk('new password saved','Password changed' in T(g))
+    A(g,'bioff');X(g);g.wait_for_timeout(300);adv(g,300);chk('turns off','Turn on Face ID' in T(g));A(g,'bioset');g.fill('#x-old','fresh password 1');g.click('#dlg .go');g.wait_for_timeout(400);adv(g,300);shot(g,'0-face-tap');cd.send('WebAuthn.disable');cd.send('WebAuthn.enable');cd.send('WebAuthn.addVirtualAuthenticator',{'options':{'protocol':'ctap2','transport':'internal','hasResidentKey':True,'hasUserVerification':True,'isUserVerified':True,'automaticPresenceSimulation':True}});X(g);g.wait_for_timeout(500);adv(g,400);chk('turns back on from settings','Turn off Face ID' in T(g))
     A(g,'logout');X(g);wait(g,'.forgot');g.click('.forgot');adv(g,200);chk('forgot password opens the recovery code screen',g.locator('#a-code').is_visible());shot(g,'0-forgot')
     # reminders, with the phone's push service stood in for
     FAKE=STAND+"window.Notification=class{static permission='default';static async requestPermission(){return this.permission='granted'}};const sub={endpoint:'https://web.push.apple.com/test',options:{},unsubscribe:async()=>true,toJSON:()=>({endpoint:'https://web.push.apple.com/test',keys:{p256dh:'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',auth:'BTBZMqHH6r4Tts7J_aSIgg'}})};let on=null;Object.defineProperty(navigator,'serviceWorker',{value:{ready:Promise.resolve({pushManager:{getSubscription:async()=>on,subscribe:async o=>{window.__k=o.applicationServerKey.length;return on=sub}}}),register:async()=>({update:async()=>{}}),addEventListener(){} }});"
     g=page('2027-01-01T09:20:00',init=FAKE);g.click('#setup .go');adv(g,400);chk('every task has a reminder button',g.locator('[data-a=remind]').count()==8)
-    A(g,'remind',0);shot(g,'6-remind');g.click('dialog .go');g.wait_for_timeout(400);adv(g,400);chk('reminder set',g.locator('[data-a=remind]').nth(0).inner_text().replace('\u00a0',' ').strip()=='7 am' and g.evaluate('__k')==65)
-    A(g,'remind',4);X(g,'two');chk('water every 2 hours',g.locator('.remrow').count()==7);X(g,'rm0');g.click('dialog .go');g.wait_for_timeout(400);adv(g,1500);g.wait_for_timeout(300);chk('water shows its count','6 reminders' in T(g));shot(g,'2-day1-rem')
+    A(g,'remind',0);shot(g,'6-remind');g.click('#rt0-b');g.click('#tp [data-h="9"]');g.click('#tp [data-m="45"]');g.click('#tp [data-ap="1"]');chk('time picker shows the pick','9:45' in g.locator('#tp output').inner_text());shot(g,'6-time');g.click('#tp [data-ok]');chk('picked time lands in the reminder',g.locator('#rt0-b b').inner_text()=='9:45 PM');g.click('#rt0-b');g.click('#tp [data-h="12"]');g.click('#tp [data-step="1"]');g.click('#tp [data-ok]');chk('12 pm and single minutes work',g.input_value('#rt0')=='12:46' if False else g.evaluate("document.querySelector('#rt0').value")=='12:46');g.click('#rt0-b');g.click('#tp [data-ap="0"]');g.click('#tp [data-ok]');chk('12 am is midnight',g.evaluate("document.querySelector('#rt0').value")=='00:46');g.click('#rt0-b');g.click('#tp [data-h="7"]');g.click('#tp [data-m="0"]');g.click('#tp [data-ok]');g.click('#dlg .go');g.wait_for_timeout(400);adv(g,400);chk('reminder set',g.locator('[data-a=remind]').nth(0).inner_text().replace('\u00a0',' ').strip()=='7 am' and g.evaluate('__k')==65)
+    A(g,'remind',4);X(g,'two');chk('water every 2 hours',g.locator('.remrow').count()==7);X(g,'rm0');g.click('#dlg .go');g.wait_for_timeout(400);adv(g,1500);g.wait_for_timeout(300);chk('water shows its count','6 reminders' in T(g));shot(g,'2-day1-rem')
     ppl=json.load(open(DATA+'/people.json'));chk('server knows the times',any(u.get('rem',{}).get('w0')==['07:00'] and len(u.get('subs',[]))==1 for u in ppl['users'].values()))
     g.locator('[data-t=settings]').click();adv(g,300);shot(g,'5-settings-r')
     # first morning
     g=page('2027-01-01T09:20:00');shot(g,'1-setup')
     A(g,'diet',0);chk('tapping a diet fills the box',g.input_value('#s-diet')=='No fast food, sweets or soda');(g.screenshot(path=f'{SHOTS}/1-setup-picked.png',full_page=True) if SHOTS else None)
-    A(g,'diet',1);chk('only one picked',g.locator('[data-a=diet][aria-pressed=true]').count()==1);g.fill('#s-diet','My own plan');chk('typing your own clears the pick',g.locator('[data-a=diet][aria-pressed=true]').count()==0);A(g,'diet',0);chk('setup matches the mockup, no extra question',g.locator('#setup [data-a=sex]').count()==0);g.click('#setup .go');adv(g,500);shot(g,'2-day1');chk('picture is third in the list',g.locator('.task h3').nth(2).text_content()=='Take progress picture')
+    A(g,'diet',1);chk('two can be picked',g.locator('[data-a=diet][aria-pressed=true]').count()==2 and g.input_value('#s-diet')=='No junk, high protein');g.fill('#s-diet','My own words');A(g,'diet',2);chk('typed words are kept',g.input_value('#s-diet')=='My own words' and g.locator('[data-a=diet][aria-pressed=true]').count()==3);g.fill('#s-diet','');A(g,'diet',2);A(g,'diet',1);chk('tapping again takes one off',g.input_value('#s-diet')=='No fast food, sweets or soda');A(g,'diet',1);chk('setup matches the mockup, no extra question',g.locator('#setup [data-a=sex]').count()==0);g.click('#setup .go');adv(g,500);shot(g,'2-day1');chk('picture is third in the list',g.locator('.task h3').nth(2).text_content()=='Take progress picture')
     chk('day 1 with a latest start time','7 left' in T(g) and 'by 6 pm' in T(g))
     A(g,'sip',2);A(g,'sip',0);A(g,'sip',1);chk('warns on water too fast','last hour' in T(g));A(g,'unsip');chk('undo','40 of 128' in T(g))
     A(g,'run');adv(g,20*60000);shot(g,'3-timer');g.reload();adv(g,800);chk('timer survives closing the app',g.locator('.clock').inner_text().startswith('20:'))
     A(g,'finish');chk('stopping early asks','Stop at 20' in T(g));X(g,'no')
-    adv(g,26*60000);chk('45 minutes counts','6 left' in T(g));A(g,'finish');g.click('dialog .go');adv(g,300)
+    adv(g,26*60000);chk('45 minutes counts','6 left' in T(g));A(g,'finish');g.click('#dlg .go');adv(g,300)
     chk('second must be outside','has to be outside' in T(g));A(g,'run');chk('asks inside the 3-hour gap','Start before' in T(g));X(g,'no')
     A(g,'page',2);g.fill('#book','A <b>book</b>');g.fill('#note','Cold out');adv(g,1500)
     g.set_input_files('[data-file]',os.path.join(ROOT,'icon-512.png'));g.wait_for_timeout(600);adv(g,1200);chk('photo saved','Photo saved' in T(g) and saved(g)=='Saved');shot(g,'3-mid')
     # the quick copy is wiped: everything must come back from the phone's database
     g.evaluate('localStorage.clear()');g.reload();adv(g,900);chk('survives losing the quick copy','40 of 128' in T(g) and g.input_value('#note')=='Cold out')
-    g.clock.fast_forward(16200000);adv(g,1200);A(g,'log',1);g.check('#l-out');g.click('dialog .go');adv(g,300);[A(g,'sip',2) for _ in range(3)]
+    g.clock.fast_forward(16200000);adv(g,1200);A(g,'log',1);g.check('#l-out');g.click('#dlg .go');adv(g,300);[A(g,'sip',2) for _ in range(3)]
     A(g,'flip',0);A(g,'flip',1);chk('day complete','Everything is done' in T(g));shot(g,'4-done')
-    chk('diet shows on today','No fast food, sweets or soda' in T(g));g.locator('[data-t=settings]').click();adv(g,200);A(g,'diet',2);g.reload();adv(g,800);chk('diet change in settings sticks','No bread' in g.input_value('#diet'))
+    chk('both diets show on today','No junk, high protein' in T(g));g.locator('[data-t=settings]').click();adv(g,200);A(g,'diet',2);g.reload();adv(g,800);chk('diet change in settings sticks',g.input_value('#diet')=='No junk, high protein, low carb' and g.locator('[data-a=diet][aria-pressed=true]').count()==3)
     for v in('days','photos','rules','settings'):
         g.locator(f'[data-t={v}]').last.click();adv(g,300);shot(g,'5-'+v);chk(v+' fits',g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     g.locator('[data-t=days]').click();adv(g,200);chk('notes are listed by day','Cold out' in T(g));g.locator('[data-t=settings]').click();adv(g,200)
@@ -91,8 +93,8 @@ with sync_playwright() as pw:
     with g.expect_download() as dl:g.click('[data-x=yes]')
     bk=json.load(open(dl.value.path()));chk('backup has the photo',len(bk['photos']['2027-01-01'])>1000)
     # weight: typed, then read off a picture
-    g.click('[data-x=no]') if g.locator('dialog[open] [data-x=no]').count() else None
-    g.locator('[data-t=today]').click();adv(g,200);A(g,'weigh');g.fill('#w-n','12');g.click('dialog .go');chk('silly weight refused','like 187.4' in T(g));g.fill('#w-n','190,6');g.click('dialog .go');adv(g,1200);chk('typed weight saved','190.6 lb' in T(g) and 'First weigh-in' in T(g))
+    g.click('[data-x=no]') if g.locator('#dlg[open] [data-x=no]').count() else None
+    g.locator('[data-t=today]').click();adv(g,200);A(g,'weigh');g.fill('#w-n','12');g.click('#dlg .go');chk('silly weight refused','like 187.4' in T(g));g.fill('#w-n','190,6');g.click('#dlg .go');adv(g,1200);chk('typed weight saved','190.6 lb' in T(g) and 'First weigh-in' in T(g))
     for day,want in((2,'189.2'),(3,'187.4')):
         go(g,f'2027-01-0{day}T07:00:00');g.locator('[data-t=today]').last.click();adv(g,200)
         g.set_input_files('[data-scale]',os.path.join(ROOT,'..','test',f'scale-{day}.jpg'))
@@ -100,7 +102,7 @@ with sync_playwright() as pw:
             g.wait_for_timeout(150);adv(g,100)
             if g.locator('#w-say').count() and 'Reading' not in g.locator('#w-say').inner_text() and 'Looking' not in g.locator('#w-say').inner_text():break
         chk(f'reads {want} off the scale (got {g.input_value("#w-n")})',g.input_value('#w-n')==want);shot(g,f'6-scale{day}')
-        g.click('dialog .go');adv(g,1500);g.wait_for_timeout(300);adv(g,800)
+        g.click('#dlg .go');adv(g,1500);g.wait_for_timeout(300);adv(g,800)
     chk('shows the change','Down 3.2 lb since Day 1' in T(g));chk('scale picture kept',g.locator('[data-a=pic][data-d$=w]').count()==1);g.locator('[data-a=weigh]').scroll_into_view_if_needed();shot(g,'2-weight')
     g.locator('[data-t=days]').click();adv(g,300);chk('weight trend on Days',g.locator('.wc circle').count()==3);g.locator('.wc').scroll_into_view_if_needed();shot(g,'5-weight')
     # a new phone
@@ -113,7 +115,6 @@ with sync_playwright() as pw:
     g.locator('[data-t=days]').click();adv(g,200);chk('old run kept','Ended on day 2' in T(g));go(g,'2027-01-04T09:00:00');g.locator('[data-t=today]').last.click();adv(g,200);chk('new run counts on','Day 2' in g.locator('h1').text_content())
     # the finish, and a clock change on the way (March 14)
     g=page('2027-03-16T20:00:00');put(g,backup('2027-01-01',{str(D.date(2027,1,1)+D.timedelta(i)):f(**FULL) for i in range(75)}));chk('day 75','Day 75' in T(g) and '75 days, done' in T(g));shot(g,'9-day75');g.set_viewport_size({'width':360,'height':700});chk('Day 75 of 75 fits on one line',g.evaluate("(()=>{const h=document.querySelector('h1'),e=h.querySelector('em').getBoundingClientRect();return e.right<=innerWidth-8})()"));g.set_viewport_size({'width':390,'height':844});go(g,'2027-03-17T12:00:00');chk('finished','75 days, done' in g.locator('h1').text_content())
-    put(g,{'x':1}) if g.locator('[data-restore]').count() else None
     # iPhone in Safari gets told to install; inside the app it does not
     g=page('2027-01-01T09:20:00',ua=IPHONE,init='',account=False);chk('Safari shows install steps','Add to Home Screen' in T(g));shot(g,'7-install');chk('older iPhone is sent to Share',g.locator('.steps li').count()==3 and 'bottom of Safari' in T(g))
     g=page('2027-01-01T09:20:00',ua=IPHONE.replace('Version/18.5','Version/26.1'),init='',account=False);chk('newer iPhone is sent to the three dots',g.locator('.steps li').count()==4 and 'three dots' in T(g));chk('pointer hides nothing',g.evaluate("document.documentElement.scrollWidth<=innerWidth"));shot(g,'7-install26')
