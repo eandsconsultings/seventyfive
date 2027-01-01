@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Seventyfive</title>
+<meta name="description" content="A daily tracker for the 75 Hard challenge.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Seventyfive"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e4557"><meta name="robots" content="noindex"><meta name="format-detection" content="telephone=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;connect-src 'self';object-src 'none';base-uri 'none';form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d191f);--ink:light-dark(#13262d,#e8eff1);--soft:light-dark(#536870,#9db0b7);--line:light-dark(#dbe3e5,#253840);--panel:light-dark(#eef3f4,#15262e);--field:light-dark(#0e4557,#0f3a49);--onfield:#fff;--fieldsoft:#b9d3db;--done:light-dark(#0e5a72,#7cc3d8);--ondone:light-dark(#fff,#0d191f);--go:#c93c17;--bad:light-dark(#a82613,#ff9a84)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}h2{font-size:22px;font-weight:500;line-height:1.2;text-wrap:balance}h3{font-size:17px;font-weight:500;line-height:1.3}
+.soft{color:var(--soft)}small,.sm{font-size:14px;line-height:1.45}
+.in{max-width:620px;margin:0 auto;padding:0 20px}
+button,.btn{font-family:inherit;font-size:15px;font-weight:500;line-height:1.2;touch-action:manipulation;min-height:44px;padding:10px 18px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--go);border-color:var(--go);color:#fff}.wide{width:100%;min-height:50px}.bare{border:0;min-width:44px;background:none;padding:10px 8px;color:var(--done);text-decoration:underline;text-underline-offset:3px}.red{background:#a82613;border-color:#a82613;color:#fff}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+input,textarea,select{font-family:inherit;font-size:16px;line-height:1.4;color:var(--ink);background:var(--bg);border:1px solid light-dark(#9fb0b6,#4b626b);border-radius:10px;min-height:48px;padding:10px 14px;width:100%}
+label.f{display:block;margin-top:18px}label.f>span{display:block;font-weight:500;margin-bottom:6px}label.f>small{display:block;color:var(--soft);margin-top:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+a{color:var(--done);text-underline-offset:3px}
+svg{display:block;flex:none}
+html{-webkit-text-size-adjust:100%;background:var(--field)}body{min-height:100dvh;overscroll-behavior-y:none}button,nav{-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{background:var(--field);color:var(--onfield);padding:calc(14px + env(safe-area-inset-top)) 0 22px}
+#top .bar{display:flex;justify-content:space-between;align-items:center;min-height:44px;gap:10px;font-size:14px;color:var(--fieldsoft)}
+#top .bar button{background:none;border:0;color:#fff;padding:10px 0}
+#top h1{font-weight:500;font-stretch:112%;font-size:clamp(56px,19vw,92px);line-height:.95;letter-spacing:-.035em;margin:4px 0 12px -3px}
+#top h1.t{font-size:clamp(34px,10vw,46px);line-height:1.05;letter-spacing:-.02em;margin-left:0}
+#top .say{font-size:18px;line-height:1.4;max-width:32em;text-wrap:pretty}
+.tl{position:relative;height:30px;margin-top:24px;background:#ffffff1f;border-radius:6px;overflow:hidden}
+.tl i{position:absolute;top:0;bottom:0}.tl .w{background:#fff;border-radius:4px;min-width:5px}.tl .gap{background:repeating-linear-gradient(115deg,#ffffff38 0 2px,transparent 2px 7px)}.tl .now{width:2px;background:#ff8f6e}.tl .past{background:#00000026;left:0}
+.tlx{position:relative;display:flex;justify-content:space-between;font-size:13px;color:var(--fieldsoft);margin-top:6px}
+main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+.task{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 14px;padding:18px 0;border-bottom:1px solid var(--line)}
+.task>.r{padding-top:2px}.task .c{margin-top:12px}
+.task .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.task .hd b{font-weight:500;font-size:20px;white-space:nowrap}
+.tick{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:18px 0;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;font-weight:400;font-size:16px;line-height:1.4}
+.meter{height:6px;border-radius:3px;background:var(--panel);margin-top:12px;position:relative}.meter i{position:absolute;inset:0 auto 0 0;background:var(--done);border-radius:3px}.meter u{position:absolute;top:-4px;height:14px;width:2px;background:var(--ink)}
+.clock{font-size:44px;font-weight:400;letter-spacing:-.03em;line-height:1}
+.note{background:var(--panel);border-radius:12px;padding:18px;margin:20px 0 4px}.note .row{margin-top:14px}
+.warn{color:var(--bad)}
+.ph{width:84px;height:112px;object-fit:cover;border-radius:8px;background:var(--panel)}
+#tabs{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+#tabs div{max-width:620px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#tabs button{border:0;border-radius:0;flex-direction:column;gap:3px;font-size:13px;font-weight:400;min-height:62px;padding:6px 2px;color:var(--soft)}
+#tabs button span{display:grid;place-items:center;width:52px;height:28px;border-radius:14px}
+#tabs [aria-current]{color:var(--ink);font-weight:500}#tabs [aria-current] span{background:var(--done);color:var(--ondone)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:20px 0}
+.grid button{padding:0;min-height:0;aspect-ratio:1;border:0;background:none;font-size:17px;font-weight:400;color:var(--soft)}
+.grid .d{background:var(--done);color:var(--ondone)}.grid .n{border:2px solid var(--go);color:var(--ink);font-weight:500}.grid .n.d{color:var(--ondone)}.grid .o{border:1px dashed var(--bad);color:var(--bad)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-block:1px solid var(--line);padding:16px 0}.figs b{display:block;font-weight:400;font-size:28px;line-height:1.1}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.pair img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--panel);display:block;margin-top:8px}
+.thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.thumbs button{padding:0;border:0;flex-direction:column;gap:4px;font-size:13px;font-weight:400}.thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:var(--panel)}
+.rule{padding:16px 0;border-bottom:1px solid var(--line)}.rule p{margin-top:4px;color:var(--soft)}
+section{padding-top:26px}
+dialog{border:0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));width:100%;max-width:620px;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink);max-height:92vh;overflow:auto}
+dialog::backdrop{background:#04121899}
+dialog img{width:100%;border-radius:10px;display:block;max-height:66vh;object-fit:contain;background:var(--panel)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{position:relative}.chips input{position:absolute;opacity:0;inset:0;min-height:0}.chips span{display:flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px}.chips :checked+span{background:var(--done);color:var(--ondone);border-color:var(--done)}.chips :focus-visible+span{outline:3px solid var(--go)}
+.sw{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:16px}.sw input{width:26px;height:26px;min-height:0;accent-color:var(--done);flex:none}
+.acts{display:flex;gap:10px;margin-top:22px}.acts>*{flex:1}
+#toast{position:fixed;left:20px;right:20px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:580px;margin:auto;background:var(--ink);color:var(--bg);padding:14px 16px;border-radius:10px;z-index:9;font-size:15px}
+#toast:empty{display:none}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
+.sk{height:72px;background:var(--panel);border-radius:10px;margin-top:16px}
+.steps{padding:0;margin:20px 0;list-style:none}.steps li{display:flex;gap:14px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);font-size:17px}.steps svg{color:var(--done)}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#13262d;--soft:#536870;--line:#dbe3e5;--panel:#eef3f4;--field:#0e4557;--done:#0e5a72;--ondone:#fff;--bad:#a82613}input,textarea,select{border-color:#9fb0b6}}
+</style>
+<header id="top"><div class="in"><div class="bar"><span>Seventyfive</span></div><h1 class="t">Opening your log</h1></div></header>
+<main><div class="in" id="app"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></main>
+<nav id="tabs" aria-label="Sections" hidden><div></div></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script>
+{
+/* ---------- small helpers ---------- */
+const $=s=>document.querySelector(s), MIN=6e4, HR=36e5;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const p2=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const toD=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const plus=(s,n)=>{const d=toD(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>{const u=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};return Math.round((u(b)-u(a))/864e5)};
+const fmtD=(s,o={weekday:'short',month:'short',day:'numeric'})=>toD(s).toLocaleDateString('en-US',o);
+const fmtT=ms=>new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(':00','').replace(/\s/g,'\u00a0').toLowerCase();
+const at=(date,hm)=>{const d=toD(date),[h,m]=hm.split(':').map(Number);d.setHours(h,m,0,0);return +d};
+const span=m=>{m=Math.max(0,Math.round(m));const h=Math.floor(m/60);return h?h+'h'+(m%60?' '+m%60+'m':''):m+' min'};
+const isDate=s=>/^\d{4}-\d\d-\d\d$/.test(s);
+const ic={today:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',days:'<path d="M4 5h4v4H4zM10 5h4v4h-4zM16 5h4v4h-4zM4 11h4v4H4zM10 11h4v4h-4zM16 11h4v4h-4zM4 17h4v3H4zM10 17h4v3h-4z"/>',photos:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M4 17l5-5 4 4 2.500-2.500L20 18"/><circle cx="15.500" cy="9" r="1.500"/>',rules:'<path d="M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500v13"/>',settings:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'};
+const icon=n=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ic[n]}</svg>`;
+/* ring: empty, part full, or done */
+const ring=(f,done)=>done?`<svg width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Done"><circle cx="18" cy="18" r="17" fill="var(--done)"/><path d="M11 18.500l5 5 9.500-10.500" fill="none" stroke="var(--ondone)" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+ :`<svg width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Not done"><circle cx="18" cy="18" r="16" fill="none" stroke="var(--line)" stroke-width="2.500"/>${f>0?`<circle cx="18" cy="18" r="16" fill="none" stroke="var(--done)" stroke-width="2.500" stroke-dasharray="${Math.min(1,f)*100.5} 101" transform="rotate(-90 18 18)"/>`:''}</svg>`;
+
+/* ---------- saved data ----------
+   Everything is written to this phone first, then online. Each field carries the
+   time it changed, so two devices merge field by field and nothing is overwritten. */
+const S={p:{t:{}},days:{},dirty:new Set()}, pics={};
+let uid=null,base=null,db=null,ready=false,synced={p:false,d:false},mode='wait',lastErr='',timer=0;
+let anyway=false,tab='today',view=null,cmp=[null,null];
+const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const key=()=>'sf75:me';
+/* iPhone keeps Safari's data apart from the Home Screen app's, so start inside the app */
+const alone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches, iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1, mustInstall=iOS&&!alone;let canInstall=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();canInstall=e;if(tab==='settings')soft()});
+const keep=()=>LS.set(key(),JSON.stringify({p:S.p,days:S.days,dirty:[...S.dirty]}));
+function loadLocal(){try{const j=JSON.parse(LS.get(key()));if(j&&j.p){S.p=j.p;S.days=j.days||{};S.dirty=new Set(j.dirty||[]);return true}}catch{}return false}
+function merge(a={},b={}){const o={t:{}},ta=a.t||{},tb=b.t||{};for(const k of new Set([...Object.keys(ta),...Object.keys(tb)])){const w=(tb[k]||0)>(ta[k]||0)?b:a,t=Math.max(ta[k]||0,tb[k]||0);o[k]=w[k]??null;o.t[k]=t}return o}
+const same=(a,b)=>{const x=a?.t||{},y=b?.t||{},k=Object.keys(x);return k.length===Object.keys(y).length&&k.every(i=>x[i]===y[i])};
+function put(obj,ch){for(const k in ch){obj[k]=ch[k]??null;obj.t[k]=Math.max(Date.now(),(obj.t[k]||0)+1)}}
+function setP(ch){put(S.p,ch);S.dirty.add('p');keep();flush();}
+function setDay(d,ch){const o=S.days[d]||(S.days[d]={t:{}});put(o,ch);S.dirty.add(d);keep();flush();}
+let busy=false,wait=2000;
+async function flush(){
+  badge();
+  if(busy||!db||!synced.p||!synced.d||!S.dirty.size)return;
+  busy=true;clearTimeout(timer);
+  try{
+    for(const k of [...S.dirty]){
+      S.dirty.delete(k);
+      try{
+        if(k[0]==='#'){const d=k.slice(1),v=pics[d]??LS.get(key()+k);
+          if(v)await db.doc(base+'/photos/'+d).set({d:v,at:Date.now()});else if(v==='')await db.doc(base+'/photos/'+d).delete();
+          if(!S.dirty.has(k))LS.del(key()+k)}
+        else if(k==='p')await db.doc(base).set(JSON.parse(JSON.stringify(S.p)));
+        else await db.doc(base+'/days/'+k).set(JSON.parse(JSON.stringify(S.days[k])));
+      }catch(e){S.dirty.add(k);throw e}
+      keep();
+    }
+    lastErr='';wait=2000;
+  }catch(e){lastErr=e&&e.code==='quota_exceeded'?'full':'retry';timer=setTimeout(flush,wait);wait=Math.min(wait*2,60000)}
+  busy=false;keep();badge();if(S.dirty.size&&!lastErr)flush();
+}
+function badge(){const b=$('#save');if(!b)return;b.textContent=lastErr==='full'?'Phone is out of space':lastErr?'Not fully saved, retrying':S.dirty.size&&mode==='ok'?'Saving':'Saved';for(const e of document.querySelectorAll('[data-pic]'))e.textContent=picState(e.dataset.pic)}
+const picState=d=>S.dirty.has('#'+d)?'Saving the photo.':'Photo saved.';
+
+/* One small box of records in the phone's own database. Nothing is sent anywhere. */
+const idb=new Promise((ok,no)=>{try{const q=indexedDB.open('seventyfive',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
+const box=async(m,f)=>{const d=await idb;return new Promise((ok,no)=>{const t=d.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q.result);t.onabort=t.onerror=()=>no({code:(t.error||{}).name==='QuotaExceededError'?'quota_exceeded':'unavailable'})})};
+const phone={doc:p=>({get:async()=>{const v=await box('readonly',o=>o.get(p));return{exists:!!v,data:()=>v}},set:v=>box('readwrite',o=>o.put(v,p)),delete:()=>box('readwrite',o=>o.delete(p))})};
+async function connect(){
+  uid='me';base='me';
+  try{
+    const range=IDBKeyRange.bound('me/days/','me/days/\uffff');
+    const[p,k,v]=await Promise.all([phone.doc(base).get(),box('readonly',o=>o.getAllKeys(range)),box('readonly',o=>o.getAll(range))]);
+    if(p.exists){const m=merge(S.p,p.data());if(!same(m,p.data()))S.dirty.add('p');S.p=m}else if(S.p.start)S.dirty.add('p');
+    k.forEach((q,i)=>{const d=q.slice(8);if(!isDate(d))return;const m=merge(S.days[d],v[i]);if(!same(m,v[i]))S.dirty.add(d);S.days[d]=m});
+    for(const d in S.days)if(!k.includes('me/days/'+d))S.dirty.add(d);
+    db=phone;synced={p:true,d:true};mode='ok';
+  }catch{mode='local'}
+  keep();start();flush();
+  if(S.p.start)navigator.storage?.persist?.().catch(()=>{});
+}
+function start(){if(!ready){ready=true}badge();soft()}
+
+/* ---------- rules of the challenge ---------- */
+const cfg=()=>({wake:S.p.wake||'06:00',bed:S.p.bed||'22:30',roll:S.p.roll??3,goal:S.p.goal||128,bottle:S.p.bottle||32});
+const today=()=>{const d=new Date();if(d.getHours()<cfg().roll)d.setDate(d.getDate()-1);return ymd(d)};
+const wakeAt=d=>at(d,cfg().wake);
+const bedAt=d=>{const c=cfg(),b=at(d,c.bed);return b<=at(d,c.wake)?at(plus(d,1),c.bed):b};
+const D=d=>S.days[d]||{t:{}};
+const fin=w=>!!w&&(w.min>=45||(w.run&&Date.now()-w.run>=45*MIN));
+const TN={w0:'first workout',w1:'second workout',water:'water',pages:'reading',photo:'photo',diet:'diet',clean:'no cheat meals or alcohol'};
+function tasks(d){const x=D(d),a=fin(x.w0),b=fin(x.w1),out=!!(x.w0?.out||x.w1?.out);
+  return{w0:a&&(!b||out||!!x.w0?.out||endOf(x.w0)<=endOf(x.w1)),w1:b&&(!a||out||endOf(x.w1)<endOf(x.w0)),water:(x.oz||0)>=cfg().goal,pages:(x.pages||0)>=10,photo:!!x.photo,diet:!!x.diet,clean:!!x.clean}}
+const endOf=w=>!w?0:w.run?w.run+45*MIN:w.end||0;
+const left=d=>{const t=tasks(d);return Object.keys(t).filter(k=>!t[k])};
+const pre=d=>S.p.okTo&&d<=S.p.okTo&&d>=S.p.start;
+const won=d=>!left(d).length||!!D(d).ok||pre(d);
+const num=d=>diff(S.p.start,d)+1;
+function open(){const r=[],y=plus(today(),-1);if(!S.p.start)return r;for(let d=S.p.start,i=1;d<=y&&i<=75;d=plus(d,1),i++)if(!won(d))r.push(d);return r}
+const finished=()=>num(today())>=75&&won(plus(S.p.start,74))&&!open().length;
+
+function say(d){
+  const n=Date.now(),L=left(d),x=D(d);
+  if(num(d)<1)return`Day 1 is ${fmtD(S.p.start,{weekday:'long',month:'long',day:'numeric'})}. Nothing counts until then.`;
+  if(!L.length)return d===today()?'Everything is done for today.':'Everything was done.';
+  const c=L.length+' left. ';
+  if(d!==today())return D(d).ok||pre(d)?'Marked complete by you.':c+'Missing: '+L.map(k=>TN[k]).join(', ')+'.';
+  for(const k of['w0','w1'])if(x[k]?.run&&!fin(x[k]))return`Workout running. You hit 45 minutes at ${fmtT(x[k].run+45*MIN)}.`;
+  const wl=['w0','w1'].filter(k=>!fin(x[k])),bed=bedAt(d);
+  if(wl.length===2){const by=bed-270*MIN;return c+(n<=by?`Start your first workout by ${fmtT(by)} to fit both in, with a 3-hour gap, before bed.`:n<=bed-90*MIN?'There is no room left for the full 3-hour gap. Get both workouts in before bed.':'Two workouts still to go and bedtime is close.')}
+  if(wl.length===1){const o=fin(x.w0)?x.w0:x.w1,from=endOf(o)+180*MIN,by=bed-45*MIN,where=o.out?'':' It has to be outside.';
+    return c+(n<from?`Second workout opens at ${fmtT(from)}. `:'')+(n<=by?`Start it by ${fmtT(by)}.`:'Start it now.')+where}
+  if(L.includes('w0')||L.includes('w1'))return c+'Both workouts are logged, but one has to be outdoors.';
+  return c+'Still to do: '+L.map(k=>TN[k]).join(', ')+'.'
+}
+function line(d){
+  const a=wakeAt(d),b=bedAt(d),pc=t=>Math.max(0,Math.min(100,(t-a)/(b-a)*100)),x=D(d),n=Date.now(),now=d===today();
+  const ws=[x.w0,x.w1].filter(w=>w&&(w.run||w.end)).map(w=>w.run?[w.run,Math.max(w.run+MIN,Math.min(n,w.run+180*MIN))]:[w.end-w.min*MIN,w.end]).sort((p,q)=>p[0]-q[0]);
+  let h=now?`<i class="past" style="width:${pc(n)}%"></i>`:'';
+  if(ws.length===1)h+=`<i class="gap" style="left:${pc(ws[0][1])}%;width:${pc(ws[0][1]+180*MIN)-pc(ws[0][1])}%"></i>`;
+  h+=ws.map(w=>`<i class="w" style="left:${Math.min(98,pc(w[0]))}%;width:${pc(w[1])-pc(w[0])}%"></i>`).join('');
+  if(now&&n>a&&n<b)h+=`<i class="now" style="left:${pc(n)}%"></i>`;
+  const mid=ws.length===0?'Your workouts show up here':ws.length===1?'Shaded: the 3-hour gap':'Both workouts in';
+  return`<div class="tl" role="img" aria-label="${esc(mid)}">${h}</div><div class="tlx"><span>${fmtT(a)}</span><span>${mid}</span><span>${fmtT(b)}</span></div>`
+}
+
+/* ---------- screens ---------- */
+function head(h1,sayT,extra='',cls='t',backTo){
+  $('#top .in').innerHTML=`<div class="bar">${backTo?`<button data-a="back">Back to all days</button>`:`<span>${esc(S.p.start&&num(today())>0?fmtD(today(),{weekday:'long',month:'long',day:'numeric'}):'Seventyfive')}</span>`}<span id="save"></span></div><h1 class="${cls}">${h1}</h1>${sayT?`<p class="say">${esc(sayT)}</p>`:''}${extra}`;badge()}
+
+function dayView(d){
+  const x=D(d),T=tasks(d),c=cfg(),now=d===today(),n=num(d),locked=n<1;
+  head(n<1?'Starts soon':'Day '+n,say(d),locked?'':line(d),n<1?'t':'',!!view);
+  if(locked)return`<section><p class="soft">Use the time to pick your diet plan, a book and a place for your photo.</p></section>`;
+  if(now&&n>75){const u=open();head(u.length?'Day 75 has passed':'75 days, done.',u.length?`${u.length} day${u.length>1?'s are':' is'} still unfinished in the log.`:'You finished on '+fmtD(plus(S.p.start,74),{month:'long',day:'numeric',year:'numeric'})+'.');
+    return u.length?`<section><div class="row"><button class="go" data-a="view" data-d="${u[0]}">Fix day ${num(u[0])}</button><button data-a="okay" data-d="${u[0]}">I did it all</button><button class="bare" data-a="missed" data-d="${u[0]}">I missed it</button></div></section>`:`<section><h2>Keep it somewhere safe</h2><p class="soft" style="margin:6px 0 16px">Compare your first and last photos, and save a backup in Settings.</p><div class="row"><button class="go" data-a="tab" data-t="photos">See my photos</button><button data-a="restart">Start another run</button></div></section>`}
+  let h='';
+  const un=now?open():[];
+  if(un.length){const u=un[0],l=left(u);h+=`<div class="note"><h2>Day ${num(u)} isn't finished in the log</h2><p style="margin-top:6px">${esc(fmtD(u))}. Missing: ${esc(l.map(k=>TN[k]).join(', '))}.${un.length>1?` ${un.length-1} more day${un.length>2?'s':''} after it too.`:''} Nothing resets until you say so.</p><div class="row"><button class="go" data-a="view" data-d="${u}">Fix the log</button><button data-a="okay" data-d="${u}">I did it all</button><button class="bare" data-a="missed" data-d="${u}">I missed it</button></div></div>`}
+  if(now&&finished())h+=`<div class="note"><h2>75 days, done.</h2><p style="margin-top:6px">You finished on ${esc(fmtD(plus(S.p.start,74),{month:'long',day:'numeric',year:'numeric'}))}. Compare your first and last photos, and save a backup.</p><div class="row"><button class="go" data-a="tab" data-t="photos">See my photos</button><button data-a="restart">Start another run</button></div></div>`;
+  if(!now&&!T_all(T)&&!x.ok&&!pre(d))h+=`<div class="row" style="padding-top:18px"><button data-a="okay" data-d="${d}">I did it all, mark it complete</button></div>`;
+  for(const k of['w0','w1']){
+    const w=x[k],o=x[k==='w0'?'w1':'w0'],nm=k==='w0'?'Workout 1':'Workout 2',run=w&&w.run,f=fin(w);let sub='',ctl='';
+    if(run){const e=(Date.now()-w.run)/MIN;
+      sub=f?'45 minutes reached. Finish when you are ready.':'Started '+fmtT(w.run)+', one straight 45 minutes';
+      ctl=`<div class="clock" data-clock="${w.run}"></div><label class="sw" style="margin-top:8px"><input type="checkbox" data-out="${k}" ${w.out?'checked':''}>This one is outside</label><div class="row" style="margin-top:8px"><button class="${f?'go':''}" data-a="finish" data-k="${k}">${f?'Finish workout':'Stop early'}</button></div>`;
+    }else if(w&&w.min){
+      const gap=o&&!o.run&&o.end&&w.end&&w.end>o.end?(w.end-w.min*MIN-o.end)/MIN:null;
+      sub=`${esc(w.kind||'Workout')}, ${w.min} min, ${w.out?'outside':'indoors'}${w.end?', done '+fmtT(w.end):''}`+(f?'':`. Needs 45 minutes in one go.`)+(f&&!T[k]?' <span class="warn">One of the two has to be outside.</span>':'')+(gap!==null&&gap<179?` Only ${span(gap)} after the first. The program asks for 3 to 4 hours.`:'');
+      ctl=`<button data-a="log" data-k="${k}">Edit</button>`;
+    }else{
+      const from=fin(o)?endOf(o)+180*MIN:0;
+      sub=fin(o)?(now&&from>Date.now()?'Opens at '+fmtT(from)+', 3 hours after the other one':o.out?'45 minutes, inside or out':'45 minutes, and it has to be outside'):k==='w0'?'45 minutes, inside or out':'45 minutes. At least one of the two outside';
+      const act=from<=Date.now()&&!(o&&o.run)&&(k==='w0'||fin(o));
+      ctl=`<div class="row">${now&&!(o&&o.run)?`<button class="${act&&!T_any(x)?'go':''}" data-a="run" data-k="${k}">Start timer</button>`:''}<button data-a="log" data-k="${k}">${now?'Already did it':'Log it'}</button></div>`;
+    }
+    h+=`<div class="task"><div class="r" ${run?`data-ring="${w.run}"`:''}>${ring(run?(Date.now()-w.run)/(45*MIN):w&&w.min?w.min/45:0,T[k])}</div><div><h3>${nm}</h3><p class="sm soft">${sub}</p><div class="c">${ctl}</div></div></div>`;
+  }
+  /* water */
+  const oz=x.oz||0,a=wakeAt(d),b=bedAt(d)-HR,pace=now?Math.max(0,Math.min(1,(Date.now()-a)/(b-a)))*c.goal:null;
+  const hr=(x.sips||[]).filter(s=>s.at&&Date.now()-s.at<HR).reduce((m,s)=>m+s.oz,0);
+  let ws=T.water?'Done. No need for more than you are thirsty for.':now?(oz+4>=pace?'On pace. ':'Behind an even pace. Spread it out, no chugging. ')+(c.goal-oz)+' oz to go.':(c.goal-oz)+' oz short';
+  if(now&&hr>48)ws=`<span class="warn">That is ${hr} oz in the last hour. NIOSH says no more than 48 oz an hour, because too much too fast can drop your blood salt. Ease off for a while.</span>`;
+  h+=`<div class="task"><div class="r">${ring(oz/c.goal,T.water)}</div><div><div class="hd"><h3>Water</h3><b>${oz} <small class="soft">of ${c.goal} oz</small></b></div><p class="sm soft">${ws}</p><div class="meter"><i style="width:${Math.min(100,oz/c.goal*100)}%"></i>${pace!==null&&!T.water&&pace>0?`<u style="left:${Math.min(99,pace/c.goal*100)}%" title="Even pace right now"></u>`:''}</div><div class="c row">${[...new Set([8,16,c.bottle])].map(v=>`<button data-a="sip" data-v="${v}" aria-label="Add ${v} ounces">+${v}</button>`).join('')}<button class="bare" data-a="unsip" ${oz?'':'disabled'}>Undo</button>${!now&&!T.water?`<button class="bare" data-a="sip" data-v="${c.goal-oz}">Fill to goal</button>`:''}</div></div></div>`;
+  /* pages */
+  const pg=x.pages||0;
+  h+=`<div class="task"><div class="r">${ring(pg/10,T.pages)}</div><div><div class="hd"><h3>Reading</h3><b>${pg} <small class="soft">of 10 pages</small></b></div><p class="sm soft">Self-development or business, a real book</p><div class="c row"><button data-a="page" data-v="1" aria-label="Add 1 page">+1</button><button data-a="page" data-v="5" aria-label="Add 5 pages">+5</button><button data-a="page" data-v="10" aria-label="Add 10 pages">+10</button><button class="bare" data-a="page" data-v="-1" aria-label="Take one page off" ${pg?'':'disabled'}>−1</button></div><label class="f" style="margin-top:12px"><span class="sm">Book</span><input id="book" data-in="book" value="${esc(x.book??S.p.book??'')}" placeholder="What are you reading?" maxlength="120"></label></div></div>`;
+  /* photo */
+  h+=`<div class="task"><div class="r">${ring(0,T.photo)}</div><div><h3>Progress photo</h3>${x.thumb?`<div class="c row" style="align-items:flex-end"><img class="ph" src="${esc(x.thumb)}" alt="Day ${n} photo"><div><p class="sm soft" data-pic="${d}">${picState(d)}</p><div class="row"><button data-a="pic" data-d="${d}">Open</button></div></div></div>`:`<p class="sm soft">${x.photo?'Taken, kept somewhere else':'Private to you. Same spot, same light works best.'}</p><div class="c row"><label class="btn file">Add photo<input type="file" accept="image/*" data-file="${d}" aria-label="Add photo for day ${n}"></label><button class="bare" data-a="flip" data-k="photo">${x.photo?'Undo':'It is in my camera roll'}</button></div>`}</div></div>`;
+  for(const[k,t,s]of[['diet','Followed my diet',S.p.diet||'Name your plan in Settings'],['clean','No cheat meals, no alcohol','Check it off at the end of the day']])
+    h+=`<button class="tick" data-a="flip" data-k="${k}" aria-pressed="${!!x[k]}">${ring(0,T[k])}<span><span style="font-weight:500;font-size:17px;display:block">${t}</span><span class="sm soft">${esc(s)}</span></span></button>`;
+  h+=`<label class="f" style="margin-top:22px"><span>Notes</span><textarea id="note" data-in="note" rows="4" maxlength="8000" placeholder="What was hard, what worked">${esc(x.note||'')}</textarea></label>`;
+  if(x.ok)h+=`<p class="sm soft" style="margin-top:16px">You marked this day complete. <button class="bare" data-a="unok" data-d="${d}">Take that back</button></p>`;
+  return h;
+}
+const T_all=t=>Object.values(t).every(Boolean), T_any=x=>!!(x.w0?.run||x.w1?.run);
+
+function daysView(){
+  const s=S.p.start,t=today(),n=num(t);let c=0,g='';const tot={h:0,oz:0,pg:0};
+  for(let i=1;i<=75;i++){const d=plus(s,i-1),w=d<=t&&won(d),x=D(d);if(w)c++;
+    if(d<=t){for(const k of['w0','w1'])tot.h+=x[k]?.min||0;tot.oz+=x.oz||0;tot.pg+=x.pages||0}
+    const cl=[w&&'d',d===t&&'n',!w&&d<t&&'o'].filter(Boolean).join(' ');
+    g+=`<button class="${cl}" data-a="view" data-d="${d}" ${d>t?'disabled style="opacity:1"':''} aria-label="Day ${i}, ${fmtD(d)}${w?', done':d<t?', unfinished':d===t?', today':''}">${i}</button>`}
+  head(c+' of 75 done',n<1?'Day 1 is '+fmtD(s)+'.':`Day 75 is ${fmtD(plus(s,74),{weekday:'long',month:'long',day:'numeric'})}.`);
+  const past=S.p.past||[];
+  return`<section><div class="grid">${g}</div><p class="sm soft">Tap any day so far to see it or fix it.</p></section>
+  <section><h2 style="margin-bottom:12px">This run so far</h2><div class="figs"><div><b>${(tot.h/60).toFixed(tot.h%60?1:0)}</b><small class="soft">hours trained</small></div><div><b>${+(tot.oz/128).toFixed(1)}</b><small class="soft">gallons of water</small></div><div><b>${tot.pg}</b><small class="soft">pages read</small></div></div></section>
+  <section><h2>Past runs</h2>${past.length?past.map(a=>`<div class="rule"><h3>Ended on day ${esc(a.day)}</h3><p class="sm">${esc(fmtD(a.start,{month:'short',day:'numeric',year:'numeric'}))} to ${esc(fmtD(a.end,{month:'short',day:'numeric',year:'numeric'}))}. Its photos and notes are kept.</p></div>`).join(''):'<p class="soft" style="margin-top:6px">None. If you ever restart, this run is kept here with its photos and notes.</p>'}</section>`}
+
+const runOf=d=>{if(d>=S.p.start)return'Day '+num(d);const a=(S.p.past||[]).find(a=>d>=a.start&&d<=a.end);return a?'Day '+(diff(a.start,d)+1)+', earlier run':fmtD(d)};
+function photosView(){
+  const L=Object.keys(S.days).filter(d=>D(d).thumb).sort();
+  head(L.length+' photo'+(L.length===1?'':'s'),L.length>1?'Pick any two days to compare.':'');
+  if(!L.length)return`<section><h2>No photos yet</h2><p class="soft" style="margin:6px 0 16px">Add one from Today. You can also add photos to past days from the Days screen.</p><button class="go" data-a="tab" data-t="today">Go to today</button></section>`;
+  if(!L.includes(cmp[0]))cmp[0]=L[0];if(!L.includes(cmp[1]))cmp[1]=L[L.length-1];
+  const sel=i=>`<div><label><span class="sm soft">${i?'To':'From'}</span><select id="cmp${i}" data-cmp="${i}">${L.map(d=>`<option value="${d}" ${d===cmp[i]?'selected':''}>${esc(runOf(d))}</option>`).join('')}</select></label><img data-full="${cmp[i]}" src="${esc(D(cmp[i]).thumb)}" alt="${esc(runOf(cmp[i]))} photo"></div>`;
+  return(L.length>1?`<section><div class="pair">${sel(0)}${sel(1)}</div></section>`:`<section><p class="soft">The side-by-side starts with your second photo.</p></section>`)+`<section><h2>All photos</h2><div class="thumbs">${L.map(d=>`<button data-a="pic" data-d="${d}"><img src="${esc(D(d).thumb)}" alt=""><span>${esc(runOf(d))}</span></button>`).join('')}</div></section>`}
+
+const H='https://help.andyfrisella.com/en-US/75-hard-154492',I='https://andyfrisella.com/pages/75hard-info';
+const RULES=[['When a day ends','When you go to bed, not at midnight. This app keeps today open until the hour you choose in Settings.'],['Two workouts','45 minutes each, in one continuous go, with at least 3 to 4 hours between them. Walking counts.'],['One outside','At least one, every day. Being under cover does not count. If the weather is a serious safety threat, the official page says to use common sense and stay home. It does not say whether that day still counts.'],['Water','One gallon, plain and still. Nothing mixed in, so no electrolytes, powders or flavoring. Other drinks are allowed but do not count toward it.'],['Reading','10 pages of self-development or business. Finish a book before starting the next. Cleveland Clinic\'s write-up says audiobooks do not count.'],['Diet','You pick the plan, then stick to it. No cheat meals, no alcohol.'],['Photo','One progress picture a day.'],['Missing something','Any miss means back to Day 1. This app asks you first, because a forgotten checkmark is not a missed workout.']];
+function rulesView(){head('The rules','The fine print, checked January 1, 2027.');
+  return`<section>${RULES.map(r=>`<div class="rule"><h3>${r[0]}</h3><p>${r[1]}</p></div>`).join('')}<p class="sm soft" style="margin-top:14px">From the <a href="${H}">official help page</a>, the <a href="${I}">official info page</a> and <a href="https://health.clevelandclinic.org/75-hard-challenge-and-rules">Cleveland Clinic</a>.</p></section>
+  <section><h2>What health experts warn about</h2>
+  <div class="rule"><h3>A gallon is more than most people need</h3><p>A Northwestern Medicine dietitian told CNN she advises against it, and warned about sodium running low alongside dieting and hard exercise. You can lower the goal in Settings, though it is then not the official program.</p></div>
+  <div class="rule"><h3>Never catch up fast</h3><p>NIOSH says no more than 48 oz in an hour. The app warns you if you log more than that.</p></div>
+  <div class="rule"><h3>75 days with no rest day</h3><p>Overuse injuries are the main concern. Make one workout a walk, and stop if something hurts.</p></div>
+  <div class="rule"><h3>Check with a doctor first</h3><p>Especially with a heart, kidney or blood pressure condition, or if you take medicine for one. Restarting over one slip can also be rough on people with a history of trouble around food.</p></div>
+  <p class="sm soft" style="margin-top:14px">From <a href="https://krdo.com/news/2026/03/21/should-you-try-the-75-hard-challenge-experts-warn-the-risks-may-outweigh-the-benefits/">CNN by way of KRDO</a>, <a href="https://stacks.cdc.gov/view/cdc/45851">NIOSH</a> and <a href="https://health.clevelandclinic.org/75-hard-challenge-and-rules">Cleveland Clinic</a>. The doctor line on conditions is general caution, not from the program.</p></section>
+  <section><h2>After day 75</h2><p class="soft" style="margin-top:6px">The year-long version adds three 30-day phases. Phase 1 adds a 5-minute cold shower, 10 minutes of visualization and three extra critical tasks. Phase 2 comes at least 30 days later and repeats the 75 Hard list. Phase 3 is the last 30 days before your one-year mark. <a href="https://help.andyfrisella.com/en-US/livehard-154500">Official page</a></p></section>`}
+
+function settingsView(){const c=cfg();head('Settings','Changes save as you make them.');
+  const hrs=[...Array(13).keys()].map(h=>`<option value="${h}" ${h===c.roll?'selected':''}>${h===0?'Midnight':h===12?'Noon':h+' am'}</option>`).join('');
+  return`<section><h2>Your day</h2>
+  <label class="f"><span>I usually wake up at</span><input type="time" id="wake" data-set="wake" value="${c.wake}"></label>
+  <label class="f"><span>I usually go to bed at</span><input type="time" id="bed" data-set="bed" value="${c.bed}"><small>Used to work out your latest workout start and water pace.</small></label>
+  <label class="f"><span>A new day starts at</span><select id="roll" data-set="roll">${hrs}</select><small>Anything you log before this counts for the day before. Night shift: pick a later hour.</small></label></section>
+  <section><h2>Your plan</h2>
+  <label class="f"><span>Diet plan</span><input id="diet" data-set="diet" maxlength="120" value="${esc(S.p.diet||'')}" placeholder="For example, no sugar, no fast food"></label>
+  <label class="f"><span>My bottle, in ounces</span><input id="bottle" data-set="bottle" inputmode="numeric" value="${c.bottle}"><small>Becomes one of the quick-add buttons.</small></label>
+  <label class="f"><span>Water goal, in ounces</span><input id="goal" data-set="goal" inputmode="numeric" value="${c.goal}"><small>128 is the official gallon.</small></label>
+  <label class="f"><span>Day 1</span><input type="date" id="start" data-set="start" value="${esc(S.p.start)}" max="${plus(today(),60)}"><small>Your logged days stay on their own dates.</small></label></section>
+  <section><h2>Your data</h2><p class="soft" style="margin:6px 0 14px">Your log and photos live only on this phone and are never sent anywhere. Deleting the app deletes them, so save a backup to Files now and then. ${S.p.lastBackup?'Last one: '+esc(fmtD(S.p.lastBackup))+'.':'None saved yet.'}</p><div class="row"><button data-a="backup">Save a backup</button><label class="btn file">Restore a backup<input type="file" accept=".json,application/json" data-restore aria-label="Restore a backup"></label>${canInstall?'<button data-a="install">Install the app</button>':''}</div></section>
+  <section><h2>Reminders</h2><p class="soft" style="margin-top:6px">This app can't send alerts by itself. Set repeating reminders on your phone for the photo, each workout and a check before bed.</p></section>
+  <section><h2>Start over</h2><p class="soft" style="margin:6px 0 14px">Goes back to Day 1. This run is kept under Days with its photos and notes.</p><button data-a="restart">Restart from Day 1</button></section>`}
+
+function installView(){const sv=p=>`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;$('#tabs').hidden=true;
+  return`<section><ol class="steps"><li>${sv('<path d="M12 15V3.500M8 7l4-4 4 4M7 10.500H5.500v10h13v-10H17"/>')}<span>Tap Share in Safari. On newer iPhones it may be behind the three dots.</span></li><li>${sv('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.500v7M8.500 12h7"/>')}<span>Scroll down and tap Add to Home Screen, then Add.</span></li><li>${sv('<circle cx="12" cy="12" r="8.500"/><path d="M8.500 12.500l2.500 2.500 5-5.500"/>')}<span>Open Seventyfive from the new icon.</span></li></ol><p class="sm soft">If you opened this link inside another app, open it in Safari first.</p><button class="bare" style="padding-left:0;margin-top:10px" data-a="anyway">Use it in the browser anyway</button></section>`}
+function setupView(){head('75 days. Seven things a day.','Three answers and you are on Day 1.');$('#tabs').hidden=true;
+  const t=ymd(new Date());
+  return`<form id="setup"><label class="f"><span>When is your Day 1?</span><input type="date" id="s-start" value="${t}" required><small>Already started? Pick the date. Earlier days are marked done and you can edit them.</small></label>
+  <label class="f"><span>What diet are you following?</span><input id="s-diet" maxlength="120" placeholder="For example, no sugar, no fast food"><small>Your choice. You can fill this in later.</small></label>
+  <label class="f"><span>When do you usually go to bed?</span><input type="time" id="s-bed" value="22:30" required><small>So the app can tell you the latest time to start a workout.</small></label>
+  <p class="sm soft" style="margin-top:20px">Moving from the first version? <label style="color:var(--done);text-decoration:underline;position:relative;display:inline-block;padding:12px 0">Restore your backup<input type="file" accept=".json,application/json" data-restore aria-label="Restore your backup" style="position:absolute;inset:0;opacity:0;min-height:0;height:100%;padding:0"></label></p>
+  <p class="sm soft" style="margin-top:8px">This is a hard program on your body. Check with a doctor first if you have a health condition.</p>
+  <button class="go wide" style="margin:20px 0 40px">Start</button></form>`}
+
+function draw(){
+  if(!ready)return;
+  if(!S.p.start){
+    if(mustInstall&&!anyway){head('Put it on your Home Screen','Then it opens full screen, works with no signal, and keeps its own data.');$('#app').innerHTML=installView();return}
+    if(!$('#setup'))$('#app').innerHTML=setupView();return}
+  const nav=$('#tabs');nav.hidden=false;
+  nav.firstElementChild.innerHTML=[['today','Today'],['days','Days'],['photos','Photos'],['rules','Rules'],['settings','Settings']].map(([k,l])=>`<button data-a="tab" data-t="${k}" ${k===tab?'aria-current="page"':''}><span>${icon(k)}</span>${l}</button>`).join('');
+  const d=view||today();
+  $('#app').innerHTML=view||tab==='today'?dayView(d):{days:daysView,photos:photosView,rules:rulesView,settings:settingsView}[tab]();
+  tick();badge();
+  for(const i of document.querySelectorAll('[data-full]'))pic(i.dataset.full).then(u=>{if(u&&i.isConnected)i.src=u});
+}
+/* never rebuild the page under someone who is typing */
+let later=false;
+const typing=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='file'&&$('#app').contains(a)};
+function soft(){if(typing()){later=true;return}later=false;draw()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(later&&!typing())soft()},60));
+function tick(){for(const e of document.querySelectorAll('[data-clock]')){const s=Math.max(0,Math.floor((Date.now()-e.dataset.clock)/1000)),h=Math.floor(s/3600);e.textContent=(h?h+':'+p2(Math.floor(s/60)%60):Math.floor(s/60))+':'+p2(s%60)}}
+let lastMin='',lastRun='';
+setInterval(()=>{tick();const m=today()+Math.floor(Date.now()/MIN),x=D(today()),r=[fin(x.w0),fin(x.w1)].join();if(m!==lastMin||r!==lastRun){lastMin=m;lastRun=r;if(ready&&S.p.start&&(tab==='today'||view)&&!$('#dlg').open)soft()}},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){soft();flush()}});
+addEventListener('online',flush);
+let tt;function toast(m){$('#toast').textContent=m;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',4500)}
+
+/* ---------- dialogs ---------- */
+const dlg=$('#dlg');let onDlg=null;
+function show(html,fn){dlg.innerHTML=html;onDlg=fn;dlg.showModal();dlg.scrollTop=0}
+dlg.addEventListener('click',e=>{if(e.target===dlg)return dlg.close();const b=e.target.closest('[data-x]');if(!b)return;const r=onDlg&&onDlg(b.dataset.x);if(r!==false)dlg.close()});
+dlg.addEventListener('submit',e=>{e.preventDefault();if(onDlg&&onDlg('save')===false)return;dlg.close()});
+dlg.addEventListener('close',()=>{if(dlg.open)return;dlg.innerHTML='';soft()});
+const ask=(t,b,yes,cls,fn)=>show(`<h2>${esc(t)}</h2><p style="margin-top:8px">${b}</p><div class="acts"><button data-x="no">Cancel</button><button class="${cls}" data-x="yes">${esc(yes)}</button></div>`,x=>{if(x==='yes')fn()});
+
+function logSheet(d,k){
+  const w=D(d)[k]||{},o=D(d)[k==='w0'?'w1':'w0'],kinds=['Walk','Run','Lifting','Bike','Labor','Other'],has=w.min&&!w.run,now=d===today();
+  const e=w.end||(now?Date.now():at(d,k==='w0'?'08:00':'17:00')),ed=new Date(e);
+  show(`<form><h2>${k==='w0'?'Workout 1':'Workout 2'}</h2><fieldset style="border:0;padding:0;margin:16px 0 0"><legend style="font-weight:500;margin-bottom:8px;padding:0">What did you do?</legend><div class="chips">${kinds.map((n,i)=>`<label><input type="radio" name="kind" value="${n}" ${(kinds.includes(w.kind)?w.kind:'Walk')===n?'checked':''}><span>${n}</span></label>`).join('')}</div></fieldset>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label class="f"><span>Minutes</span><input id="l-min" inputmode="numeric" value="${w.min||45}"></label><label class="f"><span>Finished at</span><input id="l-end" type="time" value="${p2(ed.getHours())}:${p2(ed.getMinutes())}"></label></div><p id="l-err" class="sm warn" role="alert"></p>
+  <label class="sw"><input type="checkbox" id="l-out" ${w.out||(!has&&fin(o)&&!o.out)?'checked':''}>It was outside</label>
+  <div class="acts"><button type="button" data-x="${has?'del':'no'}">${has?'Remove':'Cancel'}</button><button class="go">Save workout</button></div></form>`,x=>{
+    if(x==='no')return;if(x==='del'){setDay(d,{[k]:null});return}
+    const m=Math.round(+$('#l-min').value),hm=$('#l-end').value;
+    if(!(m>0&&m<=600)){$('#l-err').textContent='Enter the minutes as a number, like 45.';return false}
+    if(!hm){$('#l-err').textContent='Enter the time you finished.';return false}
+    let end=at(d,hm);if(+hm.slice(0,2)<cfg().roll)end=at(plus(d,1),hm);
+    if(now&&end>Date.now()+2*MIN){$('#l-err').textContent='That time has not happened yet.';return false}
+    setDay(d,{[k]:{kind:dlg.querySelector('[name=kind]:checked').value,min:m,end,out:$('#l-out').checked}})})}
+
+/* ---------- photos ---------- */
+async function pic(d){if(pics[d])return pics[d];const l=LS.get(key()+'#'+d);if(l)return pics[d]=l;if(!db)return D(d).thumb;try{const s=await db.doc(base+'/photos/'+d).get();if(s.exists&&/^data:image\//.test(s.data().d))return pics[d]=s.data().d}catch{}return D(d).thumb}
+async function addPhoto(d,file){
+  if(!file)return;document.activeElement?.blur();toast('Getting the photo ready');
+  try{
+    const u=URL.createObjectURL(file),im=new Image();im.src=u;await im.decode();
+    const mk=(mx,q)=>{const s=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
+    let out='';for(const[m,q]of[[1800,.86],[1600,.8]]){out=mk(m,q);if(out.length<1400000)break}
+    const th=mk(260,.6);URL.revokeObjectURL(u);
+    if(out.length<200)throw 0;
+    pics[d]=out;S.dirty.add('#'+d);setDay(d,{photo:true,thumb:th});
+    toast('Photo added');soft();
+  }catch{toast('That photo could not be read. Try a JPEG or a fresh one from the camera.')}
+}
+async function openPic(d){const u=await pic(d);
+  show(`<h2 style="margin-bottom:12px">${esc(runOf(d))}, ${esc(fmtD(d))}</h2><img src="${esc(u)}" alt="Progress photo"><div class="acts"><button data-x="save">Save to phone</button><button data-x="del">Delete</button><button data-x="no">Close</button></div>`,x=>{
+    if(x==='save'){saveFile('day-'+d+'.jpg',blobOf(u));return false}
+    if(x==='del')setTimeout(()=>ask('Delete this photo?','It is removed from this app for good.','Delete photo','red',()=>{pics[d]='';LS.set(key()+'#'+d,'');S.dirty.add('#'+d);setDay(d,{photo:null,thumb:null});}),30)})}
+const blobOf=u=>{const[h,b]=u.split(','),s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:h.slice(5).split(';')[0]})};
+/* the phone's own share sheet first (Save Image, Save to Files), a plain download elsewhere */
+async function saveFile(filename,blob){const f=new File([blob],filename,{type:blob.type});
+  try{if(navigator.canShare?.({files:[f]})&&(iOS||/Android/.test(navigator.userAgent))){await navigator.share({files:[f]});return true}}catch(e){if(e.name==='AbortError')return false}
+  const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);return true}
+async function backup(){toast('Collecting your photos');const photos={};for(const d in S.days)if(D(d).thumb)photos[d]=await pic(d);const n=Object.keys(photos).length;toast('');
+  const b=new Blob([JSON.stringify({app:'seventyfive',v:1,profile:S.p,days:S.days,photos})],{type:'application/json'});
+  show(`<h2>Backup ready</h2><p style="margin-top:8px">${Object.keys(S.days).length} day${Object.keys(S.days).length===1?'':'s'} and ${n} photo${n===1?'':'s'}, ${Math.max(.1,b.size/1e6).toFixed(1)} MB. Choose Save to Files when asked.</p><div class="acts"><button data-x="no">Cancel</button><button class="go" data-x="yes">Save it</button></div>`,x=>{if(x==='yes')saveFile('seventyfive-backup-'+today()+'.json',b).then(k=>{if(k){setP({lastBackup:today()});soft()}})})}
+async function restore(f){try{const j=JSON.parse(await f.text());if(j.app!=='seventyfive'||!j.profile||!j.days)throw 0;
+  S.p=merge(S.p,j.profile);S.dirty.add('p');for(const d in j.days)if(isDate(d)){S.days[d]=merge(S.days[d],j.days[d]);S.dirty.add(d)}
+  for(const d in j.photos||{})if(isDate(d)&&D(d).thumb&&/^data:image\//.test(j.photos[d])&&j.photos[d].length<6000000){pics[d]=j.photos[d];S.dirty.add('#'+d)}
+  keep();flush();document.activeElement?.blur();draw();toast('Backup restored')}catch{toast('That is not a backup from this app. Nothing was changed.')}}
+
+/* ---------- actions ---------- */
+function restart(from,endDay){const p=S.p,last=endDay||plus(from,-1);
+  const past=[...(p.past||[])];if(last>=p.start)past.unshift({start:p.start,end:last,day:Math.min(75,diff(p.start,last)+1)});
+  setP({start:from,past,okTo:null});view=null;tab='today';scrollTo(0,0);soft()}
+const go=()=>{scrollTo(0,0);draw()};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,d=view||today(),x=D(d),k=b.dataset.k;
+  if(document.activeElement&&document.activeElement!==b)document.activeElement.blur();
+  if(a==='anyway'){anyway=true;return draw()}
+  if(a==='tab'){tab=b.dataset.t;view=null;return go()}
+  if(a==='back'){view=null;tab='days';return go()}
+  if(a==='view'){const v=b.dataset.d;if(v===today()){view=null;tab='today'}else{view=v;tab='days'}return go()}
+  if(a==='run'){const out=k==='w1'?fin(x.w0)&&!x.w0.out:fin(x.w1)&&!x.w1.out;const o=x[k==='w0'?'w1':'w0'],from=fin(o)?endOf(o)+180*MIN:0,goRun=()=>{setDay(d,{[k]:{run:Date.now(),out,kind:'Workout'}});soft()};
+    return from>Date.now()?ask('Start before the 3-hour gap?',`It has been ${span((Date.now()-endOf(o))/MIN)}. The program asks for 3 to 4 hours, so the gap opens at ${fmtT(from)}.`,'Start anyway','go',goRun):goRun()}
+  if(a==='finish'){const w=x[k],m=Math.floor((Date.now()-w.run)/MIN),done=()=>{const mm=Math.min(180,m);setDay(d,{[k]:{kind:'Workout',min:mm,end:w.run+mm*MIN,out:!!w.out}});logSheet(d,k)};
+    if(m<45)return ask('Stop at '+m+' min?','It needs 45 minutes in one go to count, so this one starts over next time.','Stop timer','red',()=>setDay(d,{[k]:null}));return done()}
+  if(a==='log')return logSheet(d,k);
+  if(a==='sip'){const v=+b.dataset.v;setDay(d,{oz:(x.oz||0)+v,sips:[...(x.sips||[]),{oz:v,at:d===today()?Date.now():0}]})}
+  if(a==='unsip'){const s=[...(x.sips||[])],l=s.pop();setDay(d,{oz:Math.max(0,(x.oz||0)-(l?l.oz:x.oz)),sips:s})}
+  if(a==='page')setDay(d,{pages:Math.max(0,(x.pages||0)+ +b.dataset.v),book:x.book??S.p.book??null});
+  if(a==='flip')setDay(d,{[k]:!x[k]});
+  if(a==='pic')return openPic(b.dataset.d);
+  if(a==='okay'){const v=b.dataset.d;return ask('Mark day '+num(v)+' complete?','Only if you really did all seven. The log stays as it is, with a note that you marked it.','Mark complete','go',()=>setDay(v,{ok:true}))}
+  if(a==='unok')setDay(b.dataset.d,{ok:null});
+  if(a==='missed'){const v=b.dataset.d;return ask('Back to Day 1?',`Day ${num(v)} ends this run. Today becomes your new Day 1, and anything you logged today counts. The old run keeps its photos and notes.`,'Restart today','red',()=>restart(today(),v))}
+  if(a==='restart')return ask('Restart from Day 1?','Today becomes your new Day 1, and anything you logged today counts. This run moves to Past runs with its photos and notes.','Restart today','red',()=>restart(today()));
+  if(a==='install'){canInstall.prompt();canInstall=null;return draw()}
+  if(a==='backup')return backup();
+  const y=scrollY;draw();scrollTo(0,y)});
+document.addEventListener('change',e=>{const t=e.target,d=view||today();
+  if(t.dataset.file){addPhoto(t.dataset.file,t.files[0]);return}
+  if('restore'in t.dataset){if(t.files[0])restore(t.files[0]);t.value='';return}
+  if(t.dataset.out){setDay(d,{[t.dataset.out]:{...D(d)[t.dataset.out],out:t.checked}});return soft()}
+  if(t.dataset.cmp){cmp[+t.dataset.cmp]=t.value;t.blur();return draw()}
+  const k=t.dataset.set;if(!k)return;let v=t.value.trim();
+  if(k==='roll')v=+v;
+  if(k==='goal'||k==='bottle'){v=Math.round(+v);const mx=k==='goal'?[32,160]:[4,128];if(!(v>=mx[0]&&v<=mx[1])){t.value=cfg()[k];return toast(`Use a number from ${mx[0]} to ${mx[1]}.`)}}
+  if((k==='wake'||k==='bed'||k==='start')&&!v){t.value=k==='start'?S.p.start:cfg()[k];return toast('That one can\'t be blank.')}
+  if(k==='start'){if(v===S.p.start)return;const y=plus(today(),-1);return setP({start:v,okTo:v<=y&&v<S.p.start?plus(S.p.start,-1):S.p.okTo&&S.p.okTo>=v?S.p.okTo:null}),later=true,toast('Day 1 is now '+fmtD(v))}
+  setP({[k]:v});toast('Saved')});
+let nt;document.addEventListener('input',e=>{const k=e.target.dataset.in;if(!k)return;const d=view||today(),v=e.target.value;clearTimeout(nt);later=true;
+  const o=S.days[d]||(S.days[d]={t:{}});put(o,{[k]:v});S.dirty.add(d);keep();badge();if(k==='book'&&d===today()){put(S.p,{book:v});S.dirty.add('p');keep()}nt=setTimeout(flush,900)});
+document.addEventListener('submit',e=>{if(e.target.id!=='setup')return;e.preventDefault();const s=$('#s-start').value,y=plus(today(),-1);if(!s)return;
+  setP({start:s,diet:$('#s-diet').value.trim(),bed:$('#s-bed').value||'22:30',okTo:s<=y?y:null,past:[]});document.activeElement?.blur();tab='today';later=false;navigator.storage?.persist?.().catch(()=>{});go()});
+
+/* ---------- start ---------- */
+function boot(h={}){if(h&&h.tab){tab=h.tab;view=h.view||null}if(loadLocal()&&S.p.start){ready=true;draw()}connect()}
+let back={};try{back=JSON.parse(sessionStorage.getItem('sf75:at')||'{}')}catch{}
+addEventListener('pagehide',()=>{try{sessionStorage.setItem('sf75:at',JSON.stringify({tab,view}))}catch{}});
+boot(back);
+/* updates arrive by themselves, and never while something is being typed */
+if('serviceWorker'in navigator&&location.protocol!=='file:'){const had=!!navigator.serviceWorker.controller;let fresh=false;
+  const swap=()=>{if(fresh&&!typing()&&!dlg.open&&!S.dirty.size&&!busy)location.reload()};
+  navigator.serviceWorker.register('sw.js').then(g=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.update().catch(()=>{});swap()})).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){fresh=true;swap()}})}
+}
+</script>
+</body>
+</html>
