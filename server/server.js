@@ -142,7 +142,7 @@ async function photo(q,r,u,d){const f=path.join(dir(u),d+'.jpg');
   if(q.method==='DELETE'){await lock(u.id,()=>fsp.rm(f,{force:true}));return send(r,200,{ok:true})}
   if(q.method!=='PUT')throw bad(405,'Not allowed.');
   const b=await body(q,1.5e6);if(b.length<200||b[0]!==0xff||b[1]!==0xd8||b[2]!==0xff)throw bad(400,'That is not a photo.');
-  await lock(u.id,async()=>{if(!P.users[u.id])throw bad(401,'Log in again.');await fsp.mkdir(dir(u),{recursive:true});const n=(await fsp.readdir(dir(u))).filter(x=>x.endsWith('.jpg'));if(n.length>=400&&!n.includes(d+'.jpg'))throw bad(413,'This account is full of photos.');await write(f,b)});send(r,200,{ok:true})}
+  await lock(u.id,async()=>{if(!P.users[u.id])throw bad(401,'Log in again.');await fsp.mkdir(dir(u),{recursive:true});const n=(await fsp.readdir(dir(u))).filter(x=>x.endsWith('.jpg'));if(n.length>=800&&!n.includes(d+'.jpg'))throw bad(413,'This account is full of photos.');await write(f,b)});send(r,200,{ok:true})}
 /* ---- the app's own files, loaded once ---- */
 const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.bin':'application/octet-stream','.txt':'text/plain; charset=utf-8'};
 const files={};const h=crypto.createHash('sha256');for(const n of fs.readdirSync(SITE).sort()){const b=fs.readFileSync(path.join(SITE,n));files['/'+n]={b,type:TYPE[path.extname(n)]||'application/octet-stream'};h.update(b)}
@@ -159,7 +159,7 @@ async function handle(q,r){
     if(q.method!=='GET'){/* only this app's own pages may change anything */
       const o=q.headers.origin;if(q.headers['x-app']!=='75'||(o&&new URL(o==='null'?'http://null':o).host!==q.headers.host))throw bad(403,'Not allowed.')}
     const k=q.method+' '+p;if(Object.hasOwn(API,k))return API[k](q,r);
-    const m=/^\/api\/photo\/(\d{4}-\d\d-\d\dw?)$/.exec(p);if(!m&&!Object.hasOwn(MINE,k))throw bad(404,'Not found.');
+    const m=/^\/api\/photo\/(\d{4}-\d\d-\d\d[wbcd]?)$/.exec(p);if(!m&&!Object.hasOwn(MINE,k))throw bad(404,'Not found.');
     const u=me(q);if(!u)throw bad(401,'Log in again.');return m?photo(q,r,u,m[1]):MINE[k](q,r,u)}
   if(q.method!=='GET'&&q.method!=='HEAD')throw bad(405,'Not allowed.');
   const f=Object.hasOwn(files,p)&&files[p];if(!f)throw bad(404,'Not found.');

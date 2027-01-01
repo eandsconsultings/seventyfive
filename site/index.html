@@ -72,8 +72,11 @@ main{position:relative;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 section{padding-top:26px}
 dialog{border:0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));width:100%;max-width:620px;margin:auto auto 0;border-radius:18px 18px 0 0;border-top:1.5px solid var(--edge);background:#101111;color:var(--ink);max-height:92vh;overflow:auto}
 dialog::backdrop{background:#000000a6}
+.strip{display:flex;gap:8px;margin-top:10px}.strip button{padding:0;width:54px;height:66px;min-height:0;border:2px solid var(--edge);border-radius:9px;overflow:hidden}.strip [aria-pressed=true]{border-color:var(--go)}.strip button img{width:100%;height:100%;object-fit:cover;border-radius:0;max-height:none}.strip label{min-width:54px;min-height:48px;padding:0 15px}.log .add.file{position:relative}dialog .bigp{max-height:56dvh}
 dialog img{width:100%;border-radius:10px;display:block;max-height:66vh;object-fit:contain;background:var(--panel)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{position:relative}.chips input{position:absolute;opacity:0;inset:0;min-height:0}.chips span{display:flex;align-items:center;min-height:46px;padding:0 16px;border:1.5px solid var(--edge);background:var(--panel);border-radius:12px;font-weight:600}.chips :checked+span{background:var(--tint);border-color:var(--go)}.chips :focus-visible+span{outline:3px solid var(--go)}
+dialog:has(#lg){padding:0 15px calc(16px + env(safe-area-inset-bottom));max-height:calc(100dvh - env(safe-area-inset-top) - 8px)}.grab{padding:8px 0 10px;margin:0 20%;touch-action:none}.grab::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#85888a;margin:auto}.lgh{display:flex;justify-content:space-between;align-items:center}.lgh h2{font-size:36px}.lgh .x{border:0;background:none;padding:0;width:44px;margin-right:-9px}.when{border:0;background:none;padding:0;min-height:44px;font-size:17px;font-weight:500;gap:13px}.when i{width:1px;height:20px;background:#616364}.when svg:first-child{width:28px;height:28px}#lg-t{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:-8px 0 12px}#lg-t[hidden],.newp[hidden]{display:none}#lg .seg{margin-top:4px;border-radius:12px}#lg .seg button{min-height:38px}#lg .seg [aria-pressed=true]{color:#000}.lt{display:flex;justify-content:space-between;align-items:baseline;margin:15px 0 8px;gap:10px}.lt b{font-size:21px;font-weight:600}.lt span{color:#bdbdbd;font-size:15px;text-align:right}.tri3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tri3 button{position:relative;min-height:37px;padding:3px 5px;border:1px solid #6b6d6e;border-radius:9px;background:#181919;font-size:16.500px;gap:8px;line-height:1.1}.tri3 button::after{content:"";position:absolute;inset:-4px}.tri3 button span{overflow:hidden;text-overflow:ellipsis}.tri3 svg{display:none;color:var(--go);stroke-width:2.2}.tri3 [aria-pressed=true]{background:#341502;border:1.5px solid var(--go)}.tri3 [aria-pressed=true] svg{display:block}#lg>.ctl{margin-top:13px}#lg>.ctl input{min-height:42px;border:1px solid #6b6d6e;border-radius:9px;background:#1f2020;padding-block:6px;padding-left:48px}#lg>.ctl>svg{left:13px}.addp{border:0;background:none;padding:0 4px;margin-top:4px;gap:11px;font-weight:500}.newp{display:flex;gap:8px;margin-bottom:4px}.newp input{min-height:44px;flex:1}#lg .wide{margin-top:9px;min-height:52px;font-size:30px}.rmw{width:100%;font-weight:400;margin-bottom:-8px}@media(max-width:374px){.tri3 button{font-size:15px;gap:5px}.lt span{font-size:14px}.when{font-size:15.500px;gap:9px}}
+.did{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#fff}
 .sw{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:16px}.sw input{width:26px;height:26px;min-height:0;accent-color:var(--done);flex:none}
 .acts{display:flex;gap:10px;margin-top:22px}.acts>*{flex:1}
 #toast{position:fixed;left:20px;right:20px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:580px;margin:auto;background:#fff;color:#000;padding:14px 16px;border-radius:12px;z-index:9;font-size:16px;font-weight:500}
@@ -185,7 +188,10 @@ const ring=(f,done)=>done?`<svg width="36" height="36" viewBox="0 0 36 36" role=
 const up=new Set();/* still to be sent to the account */
 class Dirty extends Set{add(k){up.add(k);return super.add(k)}here(k){return super.add(k)}}
 const S={p:{t:{}},days:{},dirty:new Dirty(),cur:0}, pics={};
-const PK=k=>{const w=k.endsWith('w'),x=S.days[w?k.slice(0,-1):k]||{};return{thumb:w?x.wthumb:x.thumb,pv:w?x.wpv:x.pv}};
+/* a day's pictures: the date itself, then b, c and d for more angles, w for the scale */
+const PF=k=>{const s=k.slice(10);return s==='w'?['wthumb','wpv']:['thumb'+s,'pv'+s]};
+const PK=k=>{const x=S.days[k.slice(0,10)]||{},[a,b]=PF(k);return{thumb:x[a],pv:x[b]}};
+const ANG=['','b','c','d'],shots=d=>ANG.map(a=>d+a).filter(k=>PK(k).thumb),cover=d=>PK(shots(d)[0]||d).thumb;
 let user=null,pulled=false,net='',syncing=false,syncT=0,expired=false;
 let uid=null,base=null,db=null,ready=false,synced={p:false,d:false},mode='wait',lastErr='',timer=0;
 let anyway=false,tab='today',view=null,cmp=[null,null];
@@ -300,8 +306,8 @@ function nextUp(d){const n=Date.now(),L=left(d),x=D(d),W=k=>k==='w0'?'Workout 1'
   if(!L.length)return'';if(L.length===1&&w)return OT('Last one','add your weight');
   for(const k of['w0','w1'])if(x[k]?.run&&!fin(x[k]))return OT(W(k),'hits 45 at '+T12(x[k].run+45*MIN));
   const wl=['w0','w1'].filter(k=>!fin(x[k])),bed=bedAt(d);
-  if(wl.length===2){const by=bed-270*MIN;return OT('Workout 1',n<=by?'start by '+T12(by):n<=bed-90*MIN?'start now':'two to go, bed is close')}
-  if(wl.length===1){const o=fin(x.w0)?x.w0:x.w1,from=endOf(o)+180*MIN,by=bed-45*MIN;return OT(W(wl[0]),n<from?'available at '+T12(from):n<=by?'start by '+T12(by):'start now')}
+  if(wl.length===2){const by=bed-270*MIN;return OT('Workout 1',n<=by?'latest start '+T12(by):n<=bed-90*MIN?'start now':'two to go, bed is close')}
+  if(wl.length===1){const o=fin(x.w0)?x.w0:x.w1,from=endOf(o)+180*MIN,by=bed-45*MIN;return OT(W(wl[0]),n<from?'available at '+T12(from):n<=by?'latest start '+T12(by):'start now')}
   if(L.includes('w0')||L.includes('w1'))return OT('One workout','must be outdoors');
   return OT('Up next',L.map(k=>SN[k]).slice(0,2).join(', ')+(L.length>2?' +'+(L.length-2):''))}
 const SN={w0:'Workout 1',w1:'Workout 2',water:'water',pages:'reading',photo:'photo',diet:'diet',clean:'no cheats',wt:'weight'};
@@ -356,16 +362,17 @@ function dayView(d){
       body=`<div class="clock" data-clock="${w.run}"></div><label class="sw" style="margin:4px 0 8px"><input type="checkbox" data-out="${k}" ${w.out?'checked':''}>This one is outside</label><div class="acts2"><button class="d1 ${f?'go':''}" data-a="finish" data-k="${k}">${f?'Finish workout':'Stop early'}</button></div>`;
     }else if(w&&w.min){
       const gap=o&&!o.run&&o.end&&w.end&&w.end>o.end?(w.end-w.min*MIN-o.end)/MIN:null;
-      sub=`${w.out?'Outdoor':'Indoor'} · ${w.min} min.${w.kind&&w.kind!=='Workout'?' '+esc(w.kind)+'.':''}`+(f?'':' <span class="warn">Needs 45 minutes in one go.</span>')+(f&&!T[k]?' <span class="warn">One of the two has to be outdoors.</span>':'')+(gap!==null&&gap<179?` <span class="warn">Only ${span(gap)} after the first. The program asks for 3 to 4 hours.</span>`:'');
+      sub=`${w.out?'Outdoor':'Indoor'} · ${w.min} min.`+(w.did?'':didLine(w))+(f?'':' <span class="warn">Needs 45 minutes in one go.</span>')+(f&&!T[k]?' <span class="warn">One of the two has to be outdoors.</span>':'')+(gap!==null&&gap<179?` <span class="warn">Only ${span(gap)} after the first. The program asks for 3 to 4 hours.</span>`:'')+(w.did?didLine(w):'');
     }else{
       const from=fin(o)?endOf(o)+180*MIN:0,act=from<=Date.now()&&!(o&&o.run)&&(k==='w0'||fin(o));
       sub=(must?'Must be outdoors · ':'')+'45 min.';
       body=`<div class="acts2">${now&&!(o&&o.run)?`<button class="d1 ${act||fin(o)?'go':''}" data-a="run" data-k="${k}">${icon('play').replace(/"24"/g,'"17"')}Start timer</button>`:''}<button class="d1" ${log}>${now?'Already did it':'Log it'}</button></div>`;
     }
     h+=card({k,name:k==='w0'?'Workout 1':'Workout 2',on:T[k],ck:run?`data-a="finish" data-k="${k}"`:log,sub,body,now:now&&!run})}
-  h+=card({k:'photo',name:'Progress photo',on:T.photo,ck:x.thumb?`data-a="pic" data-d="${d}"`:'data-a="flip" data-k="photo"',now,
-    sub:x.thumb?(S.dirty.has('#'+d)||up.has('#'+d)?`<span data-pic="${d}">${picState(d)}</span>`:'View photo.'):x.photo?'Taken, kept somewhere else.':'Private to you. Tap the circle if it is somewhere else.',
-    body:x.photo?'':`<div class="acts2"><label class="btn file d1 ${now?'go':''}">${now?'Take photo':'Add photo'}<input type="file" accept="image/*" ${now?'capture="environment"':''} data-file="${d}" aria-label="${now?'Take':'Add'} photo for day ${n}"></label>${now?`<label class="btn file d1">Camera roll<input type="file" accept="image/*" data-file="${d}" aria-label="Choose photo for day ${n} from your camera roll"></label>`:''}</div>`});
+  const sh=shots(d),wait1=sh.find(k=>S.dirty.has('#'+k)||up.has('#'+k));
+  h+=card({k:'photo',name:'Progress photo',on:T.photo,ck:sh.length?`data-a="pic" data-d="${sh[0]}"`:'data-a="flip" data-k="photo"',now,
+    sub:sh.length?(wait1?`<span data-pic="${wait1}">${picState(wait1)}</span>`:sh.length>1?`View ${sh.length} photos.`:'View photo.'):x.photo?'Taken, kept somewhere else.':'Private to you. Tap the circle if it is somewhere else.',
+    body:x.photo?'':`<div class="acts2"><label class="btn file d1 ${now?'go':''}">${now?'Take photo':'Add photos'}<input type="file" accept="image/*" ${now?'capture="environment"':'multiple'} data-file="${d}" aria-label="${now?'Take a photo':'Add photos'} for day ${n}"></label>${now?`<label class="btn file d1">Camera roll<input type="file" accept="image/*" multiple data-file="${d}" aria-label="Choose photos for day ${n} from your camera roll"></label>`:''}</div>`});
   const oz=x.oz||0,a=wakeAt(d),b=bedAt(d)-HR,pace=now?Math.max(0,Math.min(1,(Date.now()-a)/(b-a)))*c.goal:null;
   const hr=(x.sips||[]).filter(s=>s.at&&Date.now()-s.at<HR).reduce((m,s)=>m+s.oz,0);
   const ws=now&&hr>48?` <span class="warn">That is ${hr} oz in the last hour. NIOSH says no more than 48 oz an hour, because too much too fast can drop your blood salt. Ease off for a while.</span>`:now&&!T.water&&oz+4<pace?' Behind an even pace.':'';
@@ -410,23 +417,23 @@ const runOf=d=>{if(d>=S.p.start)return'Day '+num(d);const a=(S.p.past||[]).find(
 let ptab='cmp',allLog=false;
 /* the outline to line yourself up with */
 const body=()=>`<img src="line-${who()}.webp" alt="" width="690" height="670"><svg viewBox="0 0 690 670" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M217 28v612M472 28v612M26 216h638M26 451h638" stroke="#2f3031" stroke-width="2"/><path d="M29 78V42q0-12 12-12h36M611 30h36q12 0 12 12v36M659 592v36q0 12-12 12h-36M77 640H41q-12 0-12-12v-36" stroke="var(--go)" stroke-width="5"/><g stroke="#fff" stroke-width="4"><path d="M317 548h9l7-9h26l7 9h9q9 0 9 9v20q0 9-9 9h-58q-9 0-9-9v-20q0-9 9-9z"/><circle cx="346" cy="566" r="10.500"/><path d="M397 566h22M408 555v22"/></g></svg>`;
-const takeBtn=(d,t,cls)=>`<label class="btn file go big2 ${cls||''}">${t}<input type="file" accept="image/*" capture="environment" data-file="${d}" aria-label="Take photo"></label>`,rollBtn=d=>`<label class="btn file sec big2">Choose from camera roll<input type="file" accept="image/*" data-file="${d}" aria-label="Choose from camera roll"></label>`;
+const takeBtn=(d,t,cls)=>`<label class="btn file go big2 ${cls||''}">${t}<input type="file" accept="image/*" capture="environment" data-file="${d}" aria-label="Take photo"></label>`,rollBtn=d=>`<label class="btn file sec big2">Choose from camera roll<input type="file" accept="image/*" multiple data-file="${d}" aria-label="Choose from camera roll"></label>`;
 function photosView(){
-  const L=Object.keys(S.days).filter(d=>D(d).thumb).sort(),t=today(),n=num(t),in75=n>=1&&n<=75,priv=`<p class="priv">${icon('lock')}Private to you.</p>`,ttl='Progress <em>photos.</em>',dd=d=>runOf(d)+' · '+fmtD(d,{month:'short',day:'numeric'});
+  const L=Object.keys(S.days).filter(d=>shots(d).length).sort(),K=L.flatMap(shots),t=today(),n=num(t),in75=n>=1&&n<=75,priv=`<p class="priv">${icon('lock')}Private to you.</p>`,ttl='Progress <em>photos.</em>',dd=k=>{const d=k.slice(0,10),i=shots(d).indexOf(k);return runOf(d)+' · '+fmtD(d,{month:'short',day:'numeric'})+(i?' ('+(i+1)+')':'')};
   if(!L.length){head(ttl,'',priv,'sm2',0,'','a');
     return`<div class="frame">${body()}</div><div class="mid"><h2>Day ${Math.max(1,Math.min(75,n))} starts here.</h2><p>${in75?'Take your first photo so you can compare it with future days.':n<1?'Your first photo goes in on Day 1, '+esc(fmtD(S.p.start))+'.':'Add a photo from any day of your run.'}</p>${in75?takeBtn(t,'Take photo')+rollBtn(t):''}${n>1?'<button class="bare" style="margin-top:6px;font-weight:400" data-a="pastpic">Add a past photo</button>':''}</div>`}
-  if(!L.includes(cmp[0]))cmp[0]=L[0];if(!L.includes(cmp[1])||autoCmp)cmp[1]=L[L.length-1];
+  if(!K.includes(cmp[0]))cmp[0]=K[0];if(!K.includes(cmp[1])||autoCmp)cmp[1]=L.length>1?shots(L[L.length-1])[0]:K[K.length-1];
   head(ttl,'',priv+segs('ptab',[['time','Timeline'],['cmp','Compare']],ptab),'sm2',0,'','a');
-  const need=in75&&!D(t).thumb,ask1=need?`<div class="mid" style="margin-top:12px"><div class="two1" style="margin:0">${takeBtn(t,'Take photo')}${rollBtn(t).replace('Choose from camera roll<','Camera roll<')}</div></div>`:'',add=n>1?`<button class="add" data-a="pastpic">${icon('plusc')}<span>Add a past photo</span></button>`:'';
-  if(ptab==='time')return ask1+`<div class="tline">${[...L].reverse().map(d=>`<button data-a="pic" data-d="${d}"><img src="${esc(D(d).thumb)}" alt="">${esc(runOf(d))}</button>`).join('')}</div><div class="log" style="margin-top:14px">${add}</div>`;
-  const sel=i=>L.length<2&&i?`<div><div class="none">${body()}</div><p class="sm soft" style="margin-top:10px">Your next photo lands here.</p></div>`:`<div><img data-full="${cmp[i]}" src="${esc(D(cmp[i]).thumb)}" alt="${esc(runOf(cmp[i]))} photo"><select id="cmp${i}" data-cmp="${i}" aria-label="${i?'Second':'First'} photo">${L.map(d=>`<option value="${d}" ${d===cmp[i]?'selected':''}>${esc(dd(d))}</option>`).join('')}</select></div>`;
+  const have=shots(t).length,need=in75&&!have,more=in75&&have&&have<4?`<label class="add file">${icon('plusc')}<span>Add more from today</span><input type="file" accept="image/*" multiple data-file="${t}" aria-label="Add more photos from today"></label>`:'',ask1=need?`<div class="mid" style="margin-top:12px"><div class="two1" style="margin:0">${takeBtn(t,'Take photo')}${rollBtn(t).replace('Choose from camera roll<','Camera roll<')}</div></div>`:'',add=n>1?`<button class="add" data-a="pastpic">${icon('plusc')}<span>Add a past photo</span></button>`:'';
+  if(ptab==='time')return ask1+`<div class="tline">${[...L].reverse().flatMap(shots).map(k=>`<button data-a="pic" data-d="${k}"><img src="${esc(PK(k).thumb)}" alt="">${esc(runOf(k.slice(0,10)))}</button>`).join('')}</div><div class="log" style="margin-top:14px">${more+add}</div>`;
+  const sel=i=>K.length<2&&i?`<div><div class="none">${body()}</div><p class="sm soft" style="margin-top:10px">Your next photo lands here.</p></div>`:`<div><img data-full="${cmp[i]}" src="${esc(PK(cmp[i]).thumb)}" alt="${esc(dd(cmp[i]))} photo"><select id="cmp${i}" data-cmp="${i}" aria-label="${i?'Second':'First'} photo">${K.map(d=>`<option value="${d}" ${d===cmp[i]?'selected':''}>${esc(dd(d))}</option>`).join('')}</select></div>`;
   const R=[...L].reverse(),V=allLog?R:R.slice(0,7),rel=d=>d===t?'Today':d===plus(t,-1)?'Yesterday':fmtD(d);
-  return ask1+`<div class="cmp">${sel(0)}${sel(1)}</div><p class="hint">${icon('info')}Use the same spot and lighting each day.</p><h2 class="s" style="margin:12px 0 -1px">Photo log</h2><div class="log">${V.map(d=>`<button data-a="pic" data-d="${d}"><img src="${esc(D(d).thumb)}" alt=""><i></i><span><b>${esc(runOf(d))}</b> · ${esc(rel(d))}</span>${icon('chev').replace('<svg','<svg class="ch"').replace(/"24"/g,'"20"')}</button>`).join('')}${R.length>V.length?`<button class="add" data-a="alllog">${icon('down')}<span>Show all ${R.length}</span></button>`:''}${add}</div>`}
+  return ask1+`<div class="cmp">${sel(0)}${sel(1)}</div><p class="hint">${icon('info')}Use the same spot and lighting each day.</p><h2 class="s" style="margin:12px 0 -1px">Photo log</h2><div class="log">${V.map(d=>`<button data-a="pic" data-d="${shots(d)[0]}"><img src="${esc(cover(d))}" alt=""><i></i><span><b>${esc(runOf(d))}</b> · ${esc(rel(d))}${shots(d).length>1?` <span class="soft">· ${shots(d).length} photos</span>`:''}</span>${icon('chev').replace('<svg','<svg class="ch"').replace(/"24"/g,'"20"')}</button>`).join('')}${R.length>V.length?`<button class="add" data-a="alllog">${icon('down')}<span>Show all ${R.length}</span></button>`:''}${more+add}</div>`}
 let autoCmp=true;
 /* a photo for a day that already went by */
 function pastPic(){const t=today(),n=Math.min(75,num(t)),L=[];for(let i=n;i>=1;i--){const d=plus(S.p.start,i-1);if(d!==t)L.push(d)}
   if(!L.length)return show('<h2>Nothing before today</h2><p style="margin-top:8px">This is your first day. Add today\'s photo with Take photo.</p><div class="acts"><button data-x="no">Close</button></div>');
-  const first=L.find(d=>!D(d).thumb)||L[0];show(`<h2>Add a past photo</h2><label class="f"><span>Which day</span><select id="pp">${L.map(d=>`<option value="${d}" ${d===first?'selected':''}>${esc(runOf(d))} · ${esc(fmtD(d))}${D(d).thumb?', has a photo':''}</option>`).join('')}</select></label><p class="sm soft" id="pp-n" style="margin-top:8px">${D(first).thumb?'This replaces the photo on that day.':'It counts as that day\'s progress photo.'}</p><div class="acts"><button data-x="no">Cancel</button><label class="btn file go">Choose photo<input type="file" accept="image/*" data-pp aria-label="Choose photo"></label></div>`)}
+  const first=L.find(d=>!shots(d).length)||L[0];show(`<h2>Add past photos</h2><label class="f"><span>Which day</span><select id="pp">${L.map(d=>{const q=shots(d).length;return`<option value="${d}" ${d===first?'selected':''} ${q>3?'disabled':''}>${esc(runOf(d))} · ${esc(fmtD(d))}${q?', '+(q>3?'full':'has '+q):''}</option>`}).join('')}</select></label><p class="sm soft" style="margin-top:8px">Pick one or more for that day, up to 4.</p><div class="acts"><button data-x="no">Cancel</button><label class="btn file go">Choose photos<input type="file" accept="image/*" multiple data-pp aria-label="Choose photos"></label></div>`)}
 
 const H='https://help.andyfrisella.com/en-US/75-hard-154492',I='https://andyfrisella.com/pages/75hard-info';
 const CC='https://health.clevelandclinic.org/75-hard-challenge-and-rules';
@@ -655,20 +662,41 @@ dlg.addEventListener('submit',e=>{e.preventDefault();if(onDlg&&onDlg('save')===f
 let backTo='';dlg.addEventListener('close',()=>{if(dlg.open)return;dlg.innerHTML='';soft();if(backTo){const k=backTo;backTo='';sheet(k)}});
 const ask=(t,b,yes,cls,fn)=>show(`<h2>${esc(t)}</h2><p style="margin-top:8px">${b}</p><div class="acts"><button data-x="no">Cancel</button><button class="${cls}" data-x="yes">${esc(yes)}</button></div>`,x=>{if(x==='yes')fn()});
 
+const PARTS=['Chest','Back','Shoulders','Biceps','Triceps','Core','Legs','Glutes','Full body'],KINDS=['Strength','Run','Walk','Cycling','Yoga','Other'],OLDK={Lifting:'Strength',Bike:'Cycling'};
+/* "Lifting: chest, back." and then whatever was typed */
+const didLine=w=>{const P=(Array.isArray(w.parts)?w.parts:[]).map(p=>String(p).toLowerCase()).join(', '),kd=w.kind&&w.kind!=='Workout'?w.kind:'';return(kd||P?' '+esc(kd&&P?kd+': '+P:kd||upFirst(P))+'.':'')+(w.did?`<span class="did">${esc(w.did)}</span>`:'')};
 function logSheet(d,k){
-  const w=D(d)[k]||{},o=D(d)[k==='w0'?'w1':'w0'],kinds=['Walk','Run','Lifting','Bike','Labor','Other'],has=w.min&&!w.run,now=d===today();
-  const e=w.end||(now?Date.now():at(d,k==='w0'?'08:00':'17:00')),ed=new Date(e);
-  show(`<form><h2>${k==='w0'?'Workout 1':'Workout 2'}</h2><fieldset style="border:0;padding:0;margin:16px 0 0"><legend style="font-weight:500;margin-bottom:8px;padding:0">What did you do?</legend><div class="chips">${kinds.map((n,i)=>`<label><input type="radio" name="kind" value="${n}" ${(kinds.includes(w.kind)?w.kind:'Walk')===n?'checked':''}><span>${n}</span></label>`).join('')}</div></fieldset>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label class="f"><span>Minutes</span><input id="l-min" inputmode="numeric" value="${w.min||45}"></label><label class="f"><span>Finished at</span>${field('today','time','l-end',p2(ed.getHours())+':'+p2(ed.getMinutes()))}</label></div><p id="l-err" class="sm warn" role="alert"></p>
-  <label class="sw"><input type="checkbox" id="l-out" ${w.out||(!has&&fin(o)&&!o.out)?'checked':''}>It was outside</label>
-  <div class="acts"><button type="button" data-x="${has?'del':'no'}">${has?'Remove':'Cancel'}</button><button class="go">Save workout</button></div></form>`,x=>{
+  const w=D(d)[k]||{},o=D(d)[k==='w0'?'w1':'w0'],has=w.min&&!w.run,now=d===today();
+  const e=w.end||(now?Date.now():at(d,k==='w0'?'08:00':'17:00')),ed=new Date(e),kd=OLDK[w.kind]||(w.kind==='Workout'?'':w.kind||''),on=Array.isArray(w.parts)?w.parts:[];
+  const kinds=KINDS.includes(kd)||!kd?KINDS:[...KINDS,kd],mine=Array.isArray(S.p.parts)?S.p.parts:[],all=[...new Set([...PARTS,...mine,...on])];
+  const chip=(g,v,p)=>`<button type="button" data-g="${g}" data-v="${esc(v)}" aria-pressed="${p}">${icon('tick').replace(/"24"/g,'"19"')}<span>${esc(v)}</span></button>`,out=w.out||(!has&&fin(o)&&!o.out);
+  show(`<form id="lg"><div class="grab" aria-hidden="true"></div><div class="lgh"><h2>Log ${k==='w0'?'workout 1':'workout 2'}</h2><button type="button" class="x" data-x="no" aria-label="Close"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <button type="button" class="when" data-g="edit" aria-expanded="false" aria-controls="lg-t" aria-label="Change the time">${icon('today')}<span id="l-when"></span><i></i>${icon('pen')}</button>
+  <div id="lg-t" hidden><label class="f"><span>Minutes</span><input id="l-min" inputmode="numeric" value="${w.min||45}"></label><label class="f"><span>Finished at</span>${field('today','time','l-end',p2(ed.getHours())+':'+p2(ed.getMinutes()))}</label></div><p id="l-err" class="sm warn" role="alert"></p>
+  <div class="seg" role="group" aria-label="Indoor or outdoor"><button type="button" data-g="io" data-v="0" aria-pressed="${!out}">Indoor</button><button type="button" data-g="io" data-v="1" aria-pressed="${!!out}">Outdoor</button></div>
+  <div class="lt"><b>What did you do?</b><span>Optional</span></div><div class="tri3" role="group" aria-label="What did you do?">${kinds.map(v=>chip('kind',v,v===kd)).join('')}</div>${pen(`<input id="l-did" maxlength="300" autocomplete="off" aria-label="Details" value="${esc(w.did||'')}" placeholder="Bench press and triceps dips">`)}
+  <div class="lt"><b>Body parts</b><span>Optional · Select all that apply</span></div><div class="tri3" id="lg-p" role="group" aria-label="Body parts">${all.map(v=>chip('part',v,on.includes(v))).join('')}</div>
+  <button type="button" class="addp" data-g="add">${icon('plusc')}Add body part</button><div class="newp" hidden><input id="l-new" maxlength="24" autocomplete="off" aria-label="New body part" placeholder="Forearms"><button type="button" data-g="put">Add</button></div>
+  <button class="go wide"><span>Save workout</span></button>${has?'<button type="button" class="bare rmw" data-x="del">Remove this workout</button>':''}</form>`,x=>{
     if(x==='no')return;if(x==='del'){setDay(d,{[k]:null});return}
-    const m=Math.round(+$('#l-min').value),hm=$('#l-end').value;
-    if(!(m>0&&m<=600)){$('#l-err').textContent='Enter the minutes as a number, like 45.';return false}
-    if(!hm){$('#l-err').textContent='Enter the time you finished.';return false}
+    const m=Math.round(+$('#l-min').value),hm=$('#l-end').value,no=t=>{$('#l-err').textContent=t;edit(true);return false};
+    if(!(m>0&&m<=600))return no('Enter the minutes as a number, like 45.');
+    if(!hm)return no('Enter the time you finished.');
     let end=at(d,hm);if(+hm.slice(0,2)<cfg().roll)end=at(plus(d,1),hm);
-    if(now&&end>Date.now()+2*MIN){$('#l-err').textContent='That time has not happened yet.';return false}
-    setDay(d,{[k]:{kind:dlg.querySelector('[name=kind]:checked').value,min:m,end,out:$('#l-out').checked}})})}
+    if(now&&end>Date.now()+2*MIN)return no('That time has not happened yet.');
+    if($('#l-new').value.trim())put1();
+    const P=s=>[...dlg.querySelectorAll(`[data-g=${s}][aria-pressed=true]`)].map(b=>b.dataset.v);
+    setDay(d,{[k]:{kind:P('kind')[0]||'',min:m,end,out:P('io')[0]==='1',parts:P('part'),did:$('#l-did').value.trim()}})});
+  const F=$('#lg'),edit=v=>{$('#lg-t').hidden=!v;F.querySelector('.when').setAttribute('aria-expanded',v)};
+  const when=()=>{const m=Math.round(+$('#l-min').value)||0,t=at(d,$('#l-end').value||'00:00'),T=x=>new Date(x).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});$('#l-when').textContent=m+' min \u2022 '+T(t-m*MIN)+' \u2013 '+T(t)};when();
+  /* a name typed in is kept for next time */
+  const put1=()=>{const q=$('#l-new'),v=q.value.trim().replace(/\s+/g,' ');if(!v)return;const n=upFirst(v),old=[...dlg.querySelectorAll('[data-g=part]')].find(b=>b.dataset.v.toLowerCase()===n.toLowerCase());if(old)old.setAttribute('aria-pressed',true);else{$('#lg-p').insertAdjacentHTML('beforeend',chip('part',n,true));setP({parts:[...new Set([...mine,n])].slice(-12)});mine.push(n)}q.value='';dlg.querySelector('.newp').hidden=true};
+  F.addEventListener('input',e=>{if(e.target.id==='l-min')when()});F.addEventListener('change',e=>{if(e.target.id==='l-end')when()});
+  F.addEventListener('keydown',e=>{if(e.target.id==='l-new'&&e.key==='Enter'){e.preventDefault();put1()}});
+  F.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=b.dataset.g,was=b.getAttribute('aria-pressed')==='true';
+    if(g==='edit')edit($('#lg-t').hidden);else if(g==='add'){const n=dlg.querySelector('.newp');n.hidden=!n.hidden;if(!n.hidden){$('#l-new').focus();n.scrollIntoView({block:'center'})}}else if(g==='put')put1();
+    else if(g==='part')b.setAttribute('aria-pressed',!was);else{if(g==='io'&&was)return;for(const q of F.querySelectorAll(`[data-g=${g}]`))q.setAttribute('aria-pressed',q===b&&!was)}});
+  let y0=0;const G=F.querySelector('.grab');G.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});G.addEventListener('touchend',e=>{if(e.changedTouches[0].clientY-y0>50)dlg.close()})}
 
 /* ---------- photos ---------- */
 async function pic(d){if(pics[d])return pics[d];if(!db)return PK(d).thumb;try{const s=await db.doc(base+'/photos/'+d).get();if(s.exists&&/^data:image\//.test(s.data().d)&&(s.data().at||0)>=(PK(d).pv||0)-2000)return pics[d]=s.data().d}catch{}
@@ -676,34 +704,36 @@ async function pic(d){if(pics[d])return pics[d];if(!db)return PK(d).thumb;try{co
 async function shrink(file,sizes,cap){const u=URL.createObjectURL(file),im=new Image();im.src=u;await im.decode();
   const mk=(mx,q)=>{const s=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return[c.toDataURL('image/jpeg',q),c]};
   let out;for(const[m,q]of sizes){out=mk(m,q);if(out[0].length<cap)break}const th=mk(260,.6)[0];URL.revokeObjectURL(u);if(out[0].length<200)throw 0;return{full:out[0],canvas:out[1],thumb:th}}
-async function addPhoto(d,file){
-  if(!file)return;document.activeElement?.blur();toast('Getting the photo ready');
-  try{
-    const u=URL.createObjectURL(file),im=new Image();im.src=u;await im.decode();
-    const mk=(mx,q)=>{const s=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
-    let out='';for(const[m,q]of[[1600,.84],[1440,.78],[1280,.7]]){out=mk(m,q);if(out.length<900000)break}
-    const th=mk(260,.6);URL.revokeObjectURL(u);
-    if(out.length<200)throw 0;
-    pics[d]=out;S.dirty.add('#'+d);setDay(d,{photo:true,thumb:th,pv:Date.now()});
-    toast('Photo added');soft();
-  }catch{toast('That photo could not be read. Try a JPEG or a fresh one from the camera.')}
-}
-async function openPic(d){const u=await pic(d),w=d.endsWith('w'),day=w?d.slice(0,-1):d;
-  show(`<h2 style="margin-bottom:12px">${w?'Scale, ':''}${esc(runOf(day))}, ${esc(fmtD(day))}</h2><img src="${esc(u)}" alt="Progress photo"><div class="acts"><button data-x="save">Save to phone</button><button data-x="del">Delete</button><button data-x="no">Close</button></div>`,x=>{
-    if(x==='save'){saveFile('day-'+d+'.jpg',blobOf(u));return false}
-    if(x==='del')setTimeout(()=>ask('Delete this photo?','It is removed from this app for good.','Delete photo','red',()=>{pics[d]='';S.dirty.add('#'+d);setDay(day,w?{wthumb:null,wpv:Date.now()}:{photo:null,thumb:null,pv:Date.now()});}),30)})}
+let adding=Promise.resolve();
+const addPhotos=(d,files)=>adding=adding.then(()=>addNow(d,files)).catch(()=>{});
+async function addNow(d,files){
+  if(!files.length)return;document.activeElement?.blur();
+  const free=ANG.map(a=>d+a).filter(k=>!PK(k).thumb),take=files.slice(0,free.length);let ok=0,last='';
+  if(!free.length){toast('That day already has 4 photos. Delete one to make room.');return}
+  for(const f of take){toast(take.length>1?`Adding ${ok+1} of ${take.length}`:'Getting the photo ready');
+    try{const k=free[ok],P=await shrink(f,k.length>10?[[1280,.76],[1280,.66]]:[[1600,.84],[1440,.78],[1280,.7]],900000),[a,b]=PF(k);
+      pics[k]=P.full;S.dirty.add('#'+k);setDay(d,{photo:true,[a]:P.thumb,[b]:Date.now()});last=k;ok++}catch{}}
+  const left1=files.length-take.length,bad=take.length-ok;
+  toast(!ok?'That photo could not be read. Try a JPEG or a fresh one from the camera.':(ok>1?ok+' photos added':'Photo added')+(bad?`. ${bad} could not be read`:'')+(left1?`. A day holds 4, so ${left1} did not fit`:''));
+  soft();return last}
+async function openPic(k){const w=k.endsWith('w'),day=k.slice(0,10),L=w?[]:shots(day),u=await pic(k),[a,b]=PF(k);
+  const strip=w?'':`<div class="strip">${L.length>1?L.map((q,i)=>`<button data-x="go${q}" aria-pressed="${q===k}" aria-label="Photo ${i+1} of ${L.length}"><img src="${esc(PK(q).thumb)}" alt=""></button>`).join(''):''}${L.length<4?`<label class="btn file">${icon('plusc')}${L.length>1?'':'<span>Add more</span>'}<input type="file" accept="image/*" multiple data-file="${day}" aria-label="Add more photos to this day"></label>`:''}</div>`;
+  show(`<h2 style="margin-bottom:12px">${w?'Scale, ':''}${esc(runOf(day))}, ${esc(fmtD(day))}</h2><img class="bigp" src="${esc(u)}" alt="Progress photo">${strip}<div class="acts" style="margin-top:14px"><button data-x="save">Save</button><button data-x="del">Delete</button><button data-x="no">Close</button></div>`,x=>{
+    if(x==='save'){saveFile('day-'+k+'.jpg',blobOf(u));return false}
+    if(x.startsWith('go')){openPic(x.slice(2));return false}
+    if(x==='del')setTimeout(()=>ask('Delete this photo?','It is removed from this app for good.','Delete photo','red',()=>{pics[k]='';S.dirty.add('#'+k);setDay(day,{[a]:null,[b]:Date.now(),...(w||shots(day).length>1?{}:{photo:null})})}),30)})}
 const blobOf=u=>{const[h,b]=u.split(','),s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:h.slice(5).split(';')[0]})};
 /* the phone's own share sheet first (Save Image, Save to Files), a plain download elsewhere */
 async function saveFile(filename,blob){const f=new File([blob],filename,{type:blob.type});
   try{if(navigator.canShare?.({files:[f]})&&(iOS||/Android/.test(navigator.userAgent))){await navigator.share({files:[f]});return true}}catch(e){if(e.name==='AbortError')return false}
   const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);return true}
-async function backup(){toast('Collecting your photos');const photos={};for(const d in S.days)for(const k of[d,d+'w'])if(PK(k).thumb)photos[k]=await pic(k);const n=Object.keys(photos).length;toast('');
+async function backup(){toast('Collecting your photos');const photos={};for(const d in S.days)for(const k of[...shots(d),d+'w'])if(PK(k).thumb)photos[k]=await pic(k);const n=Object.keys(photos).length;toast('');
   const b=new Blob([JSON.stringify({app:'seventyfive',v:1,profile:S.p,days:S.days,photos})],{type:'application/json'});
   show(`<h2>Backup ready</h2><p style="margin-top:8px">${Object.keys(S.days).length} day${Object.keys(S.days).length===1?'':'s'} and ${n} photo${n===1?'':'s'}, ${Math.max(.1,b.size/1e6).toFixed(1)} MB. Choose Save to Files when asked.</p><div class="acts"><button data-x="no">Cancel</button><button class="go" data-x="yes">Save it</button></div>`,x=>{if(x==='yes')saveFile('seventyfive-backup-'+today()+'.json',b).then(k=>{if(k){setP({lastBackup:today()});soft()}})})}
 async function restore(f){try{const j=JSON.parse(await f.text());if(j.app!=='seventyfive'||!j.profile||!j.days)throw 0;
-  const blank=!Object.values(S.days).some(d=>d.oz||d.pages||d.w0||d.w1||d.thumb||d.diet||d.clean||d.note);if(blank){const n=Date.now();for(const k in j.profile.t)if(k!=='sex')j.profile.t[k]=Math.max(n,(S.p.t[k]||0)+1)}
+  const blank=!Object.values(S.days).some(d=>d.oz||d.pages||d.w0||d.w1||d.photo||d.diet||d.clean||d.note);if(blank){const n=Date.now();for(const k in j.profile.t)if(k!=='sex')j.profile.t[k]=Math.max(n,(S.p.t[k]||0)+1)}
   S.p=merge(S.p,j.profile);S.dirty.add('p');for(const d in j.days)if(isDate(d)){S.days[d]=merge(S.days[d],j.days[d]);S.dirty.add(d)}
-  for(const d in j.photos||{})if(isDate(d.replace(/w$/,''))&&PK(d).thumb&&/^data:image\//.test(j.photos[d])&&j.photos[d].length<6000000){pics[d]=j.photos[d];S.dirty.add('#'+d)}
+  for(const d in j.photos||{})if(/^.{10}[wbcd]?$/.test(d)&&isDate(d.slice(0,10))&&PK(d).thumb&&/^data:image\//.test(j.photos[d])&&j.photos[d].length<6000000){pics[d]=j.photos[d];S.dirty.add('#'+d)}
   keep();flush();document.activeElement?.blur();draw();toast('Backup restored')}catch{toast('That is not a backup from this app. Nothing was changed.')}}
 
 /* ---------- actions ---------- */
@@ -774,12 +804,12 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{const t=e.target,d=view||today();
   if(t.id==='a-adult'){if($('#a-err'))$('#a-err').textContent='';return}
   if(t.dataset.scale){const q=t.files[0];t.value='';snap(t.dataset.scale,q);return}
-  if(t.dataset.file){addPhoto(t.dataset.file,t.files[0]);return}
+  if(t.dataset.file){const q=[...t.files],inn=dlg.contains(t);t.value='';addPhotos(t.dataset.file,q).then(k=>{if(inn&&k&&dlg.open)openPic(k)});return}
   if('restore'in t.dataset){if(t.files[0])restore(t.files[0]);t.value='';return}
   if(t.dataset.out){setDay(d,{[t.dataset.out]:{...D(d)[t.dataset.out],out:t.checked}});return soft()}
   if(t.dataset.cmp){cmp[+t.dataset.cmp]=t.value;autoCmp=false;t.blur();const y=scrollY;draw();return scrollTo(0,y)}
-  if(t.id==='pp'){$('#pp-n').textContent=D(t.value).thumb?'This replaces the photo on that day.':'It counts as that day\'s progress photo.';return}
-  if('pp'in t.dataset){const q=t.files[0],v=$('#pp').value;dlg.close();return void addPhoto(v,q)}
+  if(t.id==='pp')return;
+  if('pp'in t.dataset){const q=[...t.files],v=$('#pp').value;dlg.close();return void addPhotos(v,q)}
   const k=t.dataset.set;if(!k)return;let v=t.value.trim();
   if(k==='roll')v=+v;
   if(k==='goal'||k==='bottle'){v=Math.round(+v);const mx=k==='goal'?[32,160]:[4,128];if(!(v>=mx[0]&&v<=mx[1])){t.value=cfg()[k];return toast(`Use a number from ${mx[0]} to ${mx[1]}.`)}}
