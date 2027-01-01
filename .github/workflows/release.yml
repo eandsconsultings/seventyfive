@@ -20,8 +20,18 @@ jobs:
       - run: pip install playwright==1.63.0 && playwright install --with-deps chromium
       - run: node test/attack.js
       - run: python test/walk.py
-      - uses: superfly/flyctl-actions/setup-flyctl@master
-      - run: flyctl deploy --remote-only --ha=false
+      - name: Is the Fly key here yet
+        id: key
+        run: if [ -n "$K" ]; then echo ok=yes >> "$GITHUB_OUTPUT"; else echo "::notice::Checks passed. Add the FLY_API_TOKEN secret to go live."; fi
+        env:
+          K: ${{ secrets.FLY_API_TOKEN }}
+      - if: steps.key.outputs.ok == 'yes'
+        uses: superfly/flyctl-actions/setup-flyctl@master
+      - if: steps.key.outputs.ok == 'yes'
+        run: |
+          flyctl status -a seventyfive-app >/dev/null 2>&1 || flyctl apps create seventyfive-app --org personal
+          flyctl deploy --remote-only --ha=false
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-      - run: for i in 1 2 3 4 5 6; do curl -fsS https://seventyfive-app.fly.dev/healthz && exit 0; sleep 5; done; exit 1
+      - if: steps.key.outputs.ok == 'yes'
+        run: for i in 1 2 3 4 5 6; do curl -fsS https://seventyfive-app.fly.dev/healthz && exit 0; sleep 5; done; exit 1
