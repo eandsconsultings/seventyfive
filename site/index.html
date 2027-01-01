@@ -278,6 +278,7 @@ function dayView(d){
   let h='';
   const un=now?open():[];
   if(un.length){const u=un[0],l=left(u);h+=`<div class="note"><h2>Day ${num(u)} isn't finished in the log</h2><p style="margin-top:6px">${esc(fmtD(u))}. Missing: ${esc(l.map(k=>TN[k]).join(', '))}.${un.length>1?` ${un.length-1} more day${un.length>2?'s':''} after it too.`:''} Nothing resets until you say so.</p><div class="row"><button class="go" data-a="view" data-d="${u}">Fix the log</button><button data-a="okay" data-d="${u}">I did it all</button><button class="bare" data-a="missed" data-d="${u}">I missed it</button></div></div>`}
+  if(now&&oldIcon())h+=`<div class="note"><h2>New logo</h2><p style="margin-top:6px">The app is up to date, but iPhones keep the old icon until you add it again.</p><div class="row"><button class="go" data-a="newicon">Show me how</button><button data-a="iconok">Keep the old one</button></div></div>`;
   if(now&&finished())h+=`<div class="note"><h2>75 days, done.</h2><p style="margin-top:6px">You finished on ${esc(fmtD(plus(S.p.start,74),{month:'long',day:'numeric',year:'numeric'}))}. Compare your first and last photos, and save a backup.</p><div class="row"><button class="go" data-a="tab" data-t="photos">See my photos</button><button data-a="restart">Start another run</button></div></div>`;
   if(!now&&!T_all(T)&&!x.ok&&!pre(d))h+=`<div class="row" style="padding-top:18px"><button data-a="okay" data-d="${d}">I did it all, mark it complete</button></div>`;
   for(const k of['w0','w1']){
@@ -450,6 +451,8 @@ function remind(k){const c=cfg(),pre={w0:'07:00',w1:'16:00',photo:'07:00',water:
     const save=()=>{setP({['rem'+k]:L});dlg.close();toast(TT[k]+': '+L.map(tShort).join(', '))};
     b.disabled=true;pushStart().then(save,e=>{b.disabled=false;const q=$('#r-err');if(q)q.textContent=e.message||'Reminders could not be turned on.'});return false})}
 
+/* iPhones copy the icon once and never refresh it, so say so when the logo changes */
+const ICON='dev';const oldIcon=()=>{if(!iOS||!alone||ICON==='dev')return false;const v=LS.get('sf75:icon');if(!v){LS.set('sf75:icon',ICON);return false}return v!==ICON};
 /* ---------- weight ---------- */
 ic.scale='<rect x="3.500" y="3.500" width="17" height="17" rx="3"/><path d="M7.500 10a6 6 0 0 1 9 0l-2.500 2.500h-4zM12 10.500l1.500-2"/>';
 const lb=v=>String(+(+v).toFixed(1));
@@ -620,6 +623,8 @@ document.addEventListener('click',e=>{
   if(a==='missed'){const v=b.dataset.d;return ask('Back to Day 1?',`Day ${num(v)} ends this run. Today becomes your new Day 1, and anything you logged today counts. The old run keeps its photos and notes.`,'Restart today','red',()=>restart(today(),v))}
   if(a==='restart')return ask('Restart from Day 1?','Today becomes your new Day 1, and anything you logged today counts. This run moves to Past runs with its photos and notes.','Restart today','red',()=>restart(today()));
   if(a==='install'){const c=canInstall;canInstall=null;if(c){c.prompt();c.userChoice?.then(o=>{if(o.outcome!=='accepted'){const q=$('#inst');if(q)q.hidden=true}})}return tab==='settings'&&user?draw():undefined}
+  if(a==='iconok'){LS.set('sf75:icon',ICON);return draw()}
+  if(a==='newicon')return show(`<h2>Get the new icon</h2><ol class="steps" style="margin-top:8px">${['Make sure the top corner says Saved','Open '+esc(location.host)+' in Safari','Add it to your Home Screen again and log in. Your log comes right back','Delete the old icon'].map((t,i)=>`<li><b class="disp">${i+1}</b><p>${t}</p></li>`).join('')}</ol><div class="acts"><button data-x="copy">Copy the link</button><button class="go" data-x="no">Got it</button></div>`,x=>{if(x==='copy'){navigator.clipboard.writeText(location.origin+location.pathname).then(()=>toast('Copied'),()=>{});return false}});
   if(a==='copylink'){navigator.clipboard.writeText(location.href).then(()=>toast('Copied. Now open Safari and paste it.'),()=>toast('Press and hold the address at the top to copy it.'));return}
   if(a==='backup')return backup();
   const y=scrollY;draw();scrollTo(0,y)});
@@ -649,10 +654,12 @@ let back={};try{back=JSON.parse(sessionStorage.getItem('sf75:at')||'{}')}catch{}
 addEventListener('pagehide',()=>{try{sessionStorage.setItem('sf75:at',JSON.stringify({tab,view}))}catch{}});
 boot(back);
 /* updates arrive by themselves, and never while something is being typed */
-if('serviceWorker'in navigator&&location.protocol!=='file:'){const had=!!navigator.serviceWorker.controller;let fresh=false;
-  const swap=()=>{if(fresh&&!typing()&&!dlg.open&&!S.dirty.size&&!busy)location.reload()};
-  navigator.serviceWorker.register('sw.js').then(g=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.update().catch(()=>{});swap()})).catch(()=>{});
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){fresh=true;swap()}})}
+if('serviceWorker'in navigator&&location.protocol!=='file:'){let had=!!navigator.serviceWorker.controller;let fresh=false;
+  let reg=null;const swap=()=>{if(fresh&&!typing()&&!dlg.open&&!S.dirty.size&&!busy&&!$('#auth')&&!$('#setup'))location.reload()};
+  const look=()=>{if(reg&&!document.hidden)reg.update().catch(()=>{});swap()};
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>{reg=g}).catch(()=>{});
+  document.addEventListener('visibilitychange',look);addEventListener('online',look);setInterval(look,10*60000);setInterval(swap,5000);
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){fresh=true;swap()}had=true})}
 }
 </script>
 </body>

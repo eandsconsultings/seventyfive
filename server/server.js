@@ -3,7 +3,7 @@
 // Each person gets one folder: log.json plus their photos. Passwords are scrambled
 // one way (scrypt), sessions and recovery codes are stored only as fingerprints.
 const http=require('http'),fs=require('fs'),fsp=fs.promises,path=require('path'),crypto=require('crypto');
-const DATA=process.env.DATA_DIR||path.join(__dirname,'..','data'),SITE=path.join(__dirname,'..','site'),PORT=+(process.env.PORT??8080);
+const DATA=process.env.DATA_DIR||path.join(__dirname,'..','data'),SITE=process.env.SITE_DIR||path.join(__dirname,'..','site'),PORT=+(process.env.PORT??8080);
 const LIVE=process.env.NODE_ENV==='production',COOKIE=LIVE?'__Host-s75':'s75',DAYS=180,MAX_USERS=+process.env.MAX_USERS||100;
 const LIMIT={tries:+process.env.TRIES||10,signups:+process.env.SIGNUPS||5};
 fs.mkdirSync(path.join(DATA,'u'),{recursive:true});
@@ -129,7 +129,10 @@ async function photo(q,r,u,d){const f=path.join(dir(u),d+'.jpg');
 /* ---- the app's own files, loaded once ---- */
 const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.bin':'application/octet-stream','.txt':'text/plain; charset=utf-8'};
 const files={};const h=crypto.createHash('sha256');for(const n of fs.readdirSync(SITE).sort()){const b=fs.readFileSync(path.join(SITE,n));files['/'+n]={b,type:TYPE[path.extname(n)]||'application/octet-stream'};h.update(b)}
-const VERSION=h.digest('hex').slice(0,10);files['/sw.js'].b=Buffer.from(files['/sw.js'].b.toString().replace("VERSION='dev'",`VERSION='${VERSION}'`));files['/']=files['/index.html'];
+const VERSION=h.digest('hex').slice(0,10);files['/sw.js'].b=Buffer.from(files['/sw.js'].b.toString().replace("VERSION='dev'",`VERSION='${VERSION}'`));/* a new logo gets a new address, which is what makes phones and computers notice it */
+const ih=crypto.createHash('sha256');for(const k in files)if(/^\/icon-/.test(k))ih.update(files[k].b);const ICON=ih.digest('hex').slice(0,8);
+for(const k of['/index.html','/manifest.webmanifest'])files[k].b=Buffer.from(files[k].b.toString().replace(/"(icon-[a-z0-9]+\.png)"/g,`"$1?v=${ICON}"`).replace("ICON='dev'",`ICON='${ICON}'`));
+files['/']=files['/index.html'];
 for(const k in files)files[k].tag='"'+sha(files[k].b).slice(0,20)+'"';
 
 async function handle(q,r){

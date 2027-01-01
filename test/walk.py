@@ -115,6 +115,19 @@ with sync_playwright() as pw:
     for w,h,dk in((360,640,False),(390,844,True),(820,1100,False),(1280,800,False)):
         g=page('2027-01-03T12:00:00',w,h,dk);put(g,two);shot(g,f'8-{w}');chk(f'{w} wide fits',g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
         sm=g.evaluate("[...document.querySelectorAll('button,.btn')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.height<44||r.width<44)}).map(e=>e.textContent)");chk(f'{w} tap sizes {sm}',not sm)
+    # a push reaches an open app by itself, logo included
+    import shutil
+    S2=tempfile.mkdtemp();shutil.copytree(ROOT,S2+'/s');env={**os.environ,'DATA_DIR':DATA+'2','SITE_DIR':S2+'/s','SIGNUPS':'1000','NODE_ENV':'test'}
+    def up(port):
+        p=subprocess.Popen(['node',os.path.join(ROOT,'..','server','server.js')],env={**env,'PORT':str(port)},stdout=subprocess.PIPE,text=True);return p,int(re.search(r'\d+',p.stdout.readline())[0])
+    s2,port=up(0);keepURL=URL;URL=f'http://localhost:{port}/';g=page('2027-01-01T09:20:00',ua=IPHONE,sw='allow');g.click('#setup .go');adv(g,400);A(g,'sip',1);adv(g,1500);g.wait_for_timeout(500);adv(g,500)
+    icon=lambda:g.evaluate("fetch('manifest.webmanifest').then(r=>r.json()).then(j=>j.icons[0].src)");was=icon();chk('icon has a version',bool(re.search(r'v=[0-9a-f]{8}$',was)))
+    s2.kill();s2.wait();x=open(S2+'/s/index.html').read().replace('7 left','7 left').replace('<title>Seventyfive</title>','<title>Seventyfive new</title>');open(S2+'/s/index.html','w').write(x);shutil.copy(S2+'/s/icon-mask.png',S2+'/s/icon-192.png');s2,_=up(port)
+    g.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    for _ in range(40):
+        g.wait_for_timeout(250);adv(g,600)
+        if g.title()=='Seventyfive new':break
+    chk('open app updated itself',g.title()=='Seventyfive new');adv(g,800);chk('log still there after the update','16 of 128' in T(g));chk('new logo has a new address',icon()!=was);chk('iPhone is told about the new icon','New logo' in T(g));shot(g,'7-newlogo');A(g,'iconok');chk('and only once','New logo' not in T(g));s2.kill();URL=keepURL
     # no signal
     g=page('2027-01-01T09:20:00',sw='allow');g.evaluate('navigator.serviceWorker.ready.then(()=>1)');g.wait_for_timeout(800);g.click('#setup .go');adv(g,400);SRV.kill();SRV.wait()
     g.reload();adv(g,1000);chk('opens with no signal','Day 1' in T(g));A(g,'sip',0);g.reload();adv(g,1000);chk('logs with no signal','8 of 128' in T(g));chk('says it is only on the phone','on phone' in saved(g));chk('font offline',g.evaluate("document.fonts.check('20px Display')"))

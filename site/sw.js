@@ -13,7 +13,7 @@ self.addEventListener('fetch',e=>{
     e.respondWith(Promise.race([net,slow]).catch(()=>caches.match('./').then(r=>r||net)));
     e.waitUntil(net.catch(()=>{}));return;
   }
-  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));
+  e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)));
 });
 
 self.addEventListener('push',e=>{let m={};try{m=e.data.json()}catch{}
