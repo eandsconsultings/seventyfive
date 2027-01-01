@@ -5,26 +5,23 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
+  group: release
   cancel-in-progress: false
 jobs:
   release:
     runs-on: ubuntu-24.04
-    environment:
-      name: github-pages
-      url: ${{ steps.go.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
       - run: pip install playwright==1.63.0 && playwright install --with-deps chromium
+      - run: node test/attack.js
       - run: python test/walk.py
-      - run: sed -i "s/VERSION='dev'/VERSION='${GITHUB_SHA::8}'/" site/sw.js
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: site }
-      - id: go
-        uses: actions/deploy-pages@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: flyctl deploy --remote-only --ha=false
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      - run: for i in 1 2 3 4 5 6; do curl -fsS https://seventyfive-app.fly.dev/healthz && exit 0; sleep 5; done; exit 1

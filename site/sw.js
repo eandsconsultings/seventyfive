@@ -1,7 +1,7 @@
 // Newest version when there is signal, the saved copy when there is not.
 // The release step stamps VERSION, which is what makes phones pick up an update.
 const VERSION='dev',CACHE='seventyfive-'+VERSION;
-const FILES=['./','manifest.webmanifest','display.woff2','barlow-400.woff2','barlow-500.woff2','barlow-600.woff2','runner-m.webp','runner-f.webp','icon-180.png','icon-192.png','icon-512.png','icon-mask.png'];
+const FILES=['./','manifest.webmanifest','display.woff2','barlow-400.woff2','barlow-500.woff2','barlow-600.woff2','runner-m.webp','runner-f.webp','reader.js','reader.bin','icon-180.png','icon-192.png','icon-512.png','icon-mask.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('seventyfive-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

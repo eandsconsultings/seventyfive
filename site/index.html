@@ -80,9 +80,10 @@ dialog img{width:100%;border-radius:10px;display:block;max-height:66vh;object-fi
 .ctl{position:relative;display:block;text-transform:none}.ctl>svg{position:absolute;left:16px;top:50%;margin-top:-13px;pointer-events:none;z-index:1}.ctl>svg.v{left:auto;right:16px}.ctl input{padding-left:56px}.ctl.pop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-height:0;cursor:pointer}.ctl b{display:flex;align-items:center;min-height:54px;padding:0 48px 0 56px;background:var(--panel);border:1.5px solid var(--edge);border-radius:12px;font-weight:600;font-size:19px}.ctl.pop:focus-within b{outline:3px solid var(--go);outline-offset:2px}
 .info{display:flex;gap:10px;align-items:center;margin-top:16px}
 #setup .lab{font-weight:600;text-transform:uppercase;display:block;margin:20px 0 8px}#setup .lab:first-child{margin-top:2px}#setup h2{margin-top:22px;font-size:clamp(23px,7vw,30px);letter-spacing:-.01em}#setup .ctl b,#setup input,#setup .pick button{min-height:50px}#setup .sm{font-size:14px}#setup .pick{gap:8px;margin:10px 0 8px}.thumbs button{background:none}select{appearance:none;-webkit-appearance:none;padding-right:44px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%23fff' stroke-width='1.5'%3E%3Cpath d='M6 9.500l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}
+.wi{color:var(--soft)}.wc{width:100%;height:auto;margin-top:14px;border-bottom:1px solid var(--line)}#crop{position:relative;touch-action:none;overflow:hidden;border-radius:12px;user-select:none;-webkit-user-select:none;max-width:calc(46vh*.75);margin:auto}#crop img{max-height:none;border-radius:0;-webkit-touch-callout:none;pointer-events:none}#cb{position:absolute;border:2.5px solid var(--go);border-radius:6px;box-shadow:0 0 0 2000px #0009;cursor:move}#cb i{position:absolute;right:-15px;bottom:-15px;width:30px;height:30px;border-radius:50%;background:var(--go);border:3px solid #000;cursor:nwse-resize}
 .rem{border:0;background:none;padding:8px 10px 8px 0;margin-top:6px;font-size:15px;font-weight:500;color:var(--soft);gap:7px}.rem.on{color:#fff}.rem.on svg{color:var(--go)}.tickwrap{border-bottom:1px solid var(--line)}.tickwrap .tick{border:0;padding-bottom:4px}.tickwrap .rem{margin:0 0 10px 58px}
 .remrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:12px}.remset{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:4px 0}.remset .rem{margin:0;padding-right:0;text-align:right}
-.codebox{font:400 clamp(30px,8.6vw,40px)/1.2 var(--d);letter-spacing:.03em;background:var(--panel);border:1.5px solid var(--go);border-radius:14px;padding:20px 10px;text-align:center;-webkit-user-select:all;user-select:all;white-space:nowrap}
+.codebox{font:400 clamp(25px,7.5vw,36px)/1.2 var(--d);letter-spacing:.03em;background:var(--panel);border:1.5px solid var(--go);border-radius:14px;padding:20px 10px;text-align:center;-webkit-user-select:all;user-select:all;white-space:nowrap}
 .pw .bare{position:absolute;right:6px;top:50%;transform:translateY(-50%)}#auth .lab,dialog .lab{font-weight:600;text-transform:uppercase;display:block;margin:20px 0 8px}#auth>.lab:first-child{margin-top:2px}
 .notebtn{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:14px 0;font-weight:400}.notebtn .nt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;line-height:1.4;white-space:pre-line}
 .steps{padding:0;margin:20px 0;list-style:none}.steps li{display:flex;gap:14px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);font-size:17px}.steps svg{color:var(--done)}
@@ -127,6 +128,7 @@ const ring=(f,done)=>done?`<svg width="36" height="36" viewBox="0 0 36 36" role=
 const up=new Set();/* still to be sent to the account */
 class Dirty extends Set{add(k){up.add(k);return super.add(k)}here(k){return super.add(k)}}
 const S={p:{t:{}},days:{},dirty:new Dirty(),cur:0}, pics={};
+const PK=k=>{const w=k.endsWith('w'),x=S.days[w?k.slice(0,-1):k]||{};return{thumb:w?x.wthumb:x.thumb,pv:w?x.wpv:x.pv}};
 let user=null,pulled=false,net='',syncing=false,syncT=0,expired=false;
 let uid=null,base=null,db=null,ready=false,synced={p:false,d:false},mode='wait',lastErr='',timer=0;
 let anyway=false,tab='today',view=null,cmp=[null,null];
@@ -182,9 +184,9 @@ async function sync(){
     S.cur=j.seq;const first=!pulled;pulled=true;
     for(const k in docs)if(same(docs[k],k==='p'?S.p:S.days[k])||j.docs[k])if(JSON.stringify(docs[k].t)===JSON.stringify((k==='p'?S.p:S.days[k]).t)||j.docs[k]&&same(j.docs[k],k==='p'?S.p:S.days[k]))up.delete(k);
     keep();if(ch||first)soft();
-    for(const k of[...up])if(k[0]==='#'){const d=k.slice(1),v=pics[d]||(await phone.doc(base+'/photos/'+d).get().catch(()=>({}))).data?.()?.d;const sent=D(d).pv;
-      if(v)await api('PUT','photo/'+d,null,blobOf(v));else if(!D(d).thumb)await api('DELETE','photo/'+d);
-      if(!user||user.id!==who)return;if(D(d).pv===sent)up.delete(k);keep()}
+    for(const k of[...up])if(k[0]==='#'){const d=k.slice(1),v=pics[d]||(await phone.doc(base+'/photos/'+d).get().catch(()=>({}))).data?.()?.d;const sent=PK(d).pv;
+      if(v)await api('PUT','photo/'+d,null,blobOf(v));else if(!PK(d).thumb)await api('DELETE','photo/'+d);
+      if(!user||user.id!==who)return;if(PK(d).pv===sent)up.delete(k);keep()}
     net='';wait2=3000;if(up.size)again=400;
   }catch(e){if(e.status===401){expired=true;authMode='login';authMsg='Log in again to keep syncing. Everything you logged is still on this phone.';soft()}
     else{net=e.net||navigator.onLine===false?'off':'err';again=wait2;wait2=Math.min(wait2*2,120000)}}
@@ -295,6 +297,7 @@ function dayView(d){
   }
   /* photo */
   h+=`<div class="task"><div class="r">${ring(0,T.photo)}</div><div><h3>Take progress picture</h3>${x.thumb?`<div class="c row" style="align-items:flex-end"><img class="ph" src="${esc(x.thumb)}" alt="Day ${n} photo"><div><p class="sm soft" data-pic="${d}">${picState(d)}</p><div class="row"><button data-a="pic" data-d="${d}">Open</button></div></div></div>`:`<p class="sm soft">${x.photo?'Taken, kept somewhere else':'Private to you. Same spot, same light works best.'}</p><div class="c row"><label class="btn file">Add photo<input type="file" accept="image/*" data-file="${d}" aria-label="Add photo for day ${n}"></label><button class="bare" data-a="flip" data-k="photo">${x.photo?'Undo':'It is in my camera roll'}</button></div>`}${now?remBtn('photo'):''}</div></div>`;
+  h+=weightRow(d,now);
   /* water */
   const oz=x.oz||0,a=wakeAt(d),b=bedAt(d)-HR,pace=now?Math.max(0,Math.min(1,(Date.now()-a)/(b-a)))*c.goal:null;
   const hr=(x.sips||[]).filter(s=>s.at&&Date.now()-s.at<HR).reduce((m,s)=>m+s.oz,0);
@@ -322,6 +325,7 @@ function daysView(){
   const past=S.p.past||[];
   return`<section><div class="grid">${g}</div><p class="sm soft">Tap any day so far to see it or fix it.</p></section>
   <section><h2 style="margin-bottom:12px">This run so far</h2><div class="figs"><div><b>${(tot.h/60).toFixed(tot.h%60?1:0)}</b><small class="soft">hours trained</small></div><div><b>${+(tot.oz/128).toFixed(1)}</b><small class="soft">gallons of water</small></div><div><b>${tot.pg}</b><small class="soft">pages read</small></div></div></section>
+  <section><h2>Weight</h2>${weightChart()}</section>
   <section><h2>Notes</h2>${(L=>L.length?L.map(d=>`<button class="notebtn" data-a="view" data-d="${d}"><b>${esc(runOf(d))}</b> <span class="soft sm">${esc(fmtD(d))}</span><span class="nt">${esc(D(d).note)}</span></button>`).join(''):'<p class="soft" style="margin-top:6px">Nothing written yet. The notes box is at the bottom of each day.</p>')(Object.keys(S.days).filter(d=>(D(d).note||'').trim()).sort().reverse())}</section>
   <section><h2>Past runs</h2>${past.length?past.map(a=>`<div class="rule"><h3>Ended on day ${esc(a.day)}</h3><p class="sm">${esc(fmtD(a.start,{month:'short',day:'numeric',year:'numeric'}))} to ${esc(fmtD(a.end,{month:'short',day:'numeric',year:'numeric'}))}. Its photos and notes are kept.</p></div>`).join(''):'<p class="soft" style="margin-top:6px">None. If you ever restart, this run is kept here with its photos and notes.</p>'}</section>`}
 
@@ -408,7 +412,7 @@ const acct=(t,html,btn,cls,fn)=>show(`<form><h2>${t}</h2>${html}<p id="x-err" cl
 const bell='<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 20.500h4"/>';ic.bell=bell;
 
 /* ---------- reminders ---------- */
-const TT={w0:'Workout 1',w1:'Workout 2',photo:'Take progress picture',water:'Water',pages:'Reading',diet:'Diet',clean:'No cheat meals'};
+const TT={w0:'Workout 1',w1:'Workout 2',photo:'Take progress picture',water:'Water',pages:'Reading',diet:'Diet',clean:'No cheat meals',wt:'Weigh in'};
 const times=k=>Array.isArray(S.p['rem'+k])?S.p['rem'+k]:[];
 const tShort=v=>nice('time',v).replace(':00','').replace(/\s/g,'\u00a0').toLowerCase();
 const remBtn=k=>{const t=times(k);return`<button class="rem ${t.length?'on':''}" data-a="remind" data-k="${k}">${icon('bell').replace(/"24"/g,'"19"')}${t.length?t.length>3?t.length+' reminders':t.map(tShort).join(', '):'Add reminder'}</button>`};
@@ -426,7 +430,7 @@ async function pushStart(){
   sub=sub||await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});const j=sub.toJSON();
   await api('POST','push/on',{sub:{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},tz:Intl.DateTimeFormat().resolvedOptions().timeZone});pushOn=true}
 async function pushOff(){const s=await pushSub().catch(()=>null);if(s){await api('POST','push/off',{endpoint:s.endpoint});await s.unsubscribe()}pushOn=false}
-function remind(k){const c=cfg(),pre={w0:'07:00',w1:'16:00',photo:'07:00',water:'10:00',pages:'20:00',diet:'21:00',clean:'21:00'}[k];let L=times(k).length?[...times(k)]:[pre];
+function remind(k){const c=cfg(),pre={w0:'07:00',w1:'16:00',photo:'07:00',water:'10:00',pages:'20:00',diet:'21:00',clean:'21:00',wt:'06:30'}[k];let L=times(k).length?[...times(k)]:[pre];
   const row=(v,i)=>`<div class="remrow">${field('bell','time','rt'+i,v)}<button type="button" data-x="rm${i}" aria-label="Remove ${esc(tShort(v))}">Remove</button></div>`;
   const body=()=>`<form><h2>${TT[k]}</h2><p class="soft" style="margin-top:6px">You get an alert at each time, unless it is already done.</p><div id="rl">${L.map(row).join('')||'<p style="margin-top:16px">No reminders.</p>'}</div><div class="row" style="margin-top:12px">${L.length<10?'<button type="button" data-x="add">Add a time</button>':''}${k==='water'?'<button type="button" data-x="two">Every 2 hours</button>':''}</div><p id="r-err" class="sm warn" role="alert" style="margin-top:10px"></p><div class="acts"><button type="button" data-x="no">Cancel</button><button class="go">Save</button></div></form>`;
   const read=()=>{L=L.map((v,i)=>$('#rt'+i)?.value||v)},redo=()=>{dlg.innerHTML=body()};
@@ -438,6 +442,41 @@ function remind(k){const c=cfg(),pre={w0:'07:00',w1:'16:00',photo:'07:00',water:
     if(!L.length){setP({['rem'+k]:null});return}
     const save=()=>{setP({['rem'+k]:L});dlg.close();toast(TT[k]+': '+L.map(tShort).join(', '))};
     b.disabled=true;pushStart().then(save,e=>{b.disabled=false;const q=$('#r-err');if(q)q.textContent=e.message||'Reminders could not be turned on.'});return false})}
+
+/* ---------- weight ---------- */
+ic.scale='<rect x="3.500" y="3.500" width="17" height="17" rx="3"/><path d="M7.500 10a6 6 0 0 1 9 0l-2.500 2.500h-4zM12 10.500l1.500-2"/>';
+const lb=v=>String(+(+v).toFixed(1));
+const weights=(to)=>Object.keys(S.days).filter(d=>D(d).wt&&d>=S.p.start&&(!to||d<=to)).sort();
+function moved(d){const L=weights(d),f=L[0];if(!f||f===d)return'First weigh-in of this run';const x=D(d).wt-D(f).wt;return Math.abs(x)<.05?'Same as '+runOf(f):(x<0?'Down ':'Up ')+lb(Math.abs(x))+' lb since '+runOf(f)}
+function weightRow(d,now){const x=D(d);return`<div class="task"><div class="r wi">${icon('scale').replace(/"24"/g,'"32"')}</div><div><div class="hd"><h3>Weight</h3>${x.wt?`<b>${lb(x.wt)} <small class="soft">lb</small></b>`:''}</div><p class="sm soft">${x.wt?esc(moved(d)):'Optional, not one of the seven'}</p>${x.wthumb?`<div class="c row" style="align-items:flex-end"><img class="ph" src="${esc(x.wthumb)}" alt="Scale on ${esc(runOf(d))}"><button data-a="pic" data-d="${d}w">Open</button></div>`:''}<div class="c row"><label class="btn file">${x.wt?'New picture':'Snap the scale'}<input type="file" accept="image/*" data-scale="${d}" aria-label="Take a picture of the scale"></label><button data-a="weigh" data-d="${d}">${x.wt?'Edit':'Type it in'}</button></div>${now?remBtn('wt'):''}</div></div>`}
+const okW=v=>{const n=+String(v).replace(',','.');return n>=50&&n<=900?Math.round(n*10)/10:0};
+/* a missed decimal point turns 187.4 into 1874 */
+function tidy(t,d){let n=parseFloat(t.replace(/\.(?=.*\.)/g,''));if(!(n>0))return'';const L=weights().filter(q=>q!==d),last=L.length?D(L[L.length-1]).wt:0;if(n>900||(last&&!t.includes('.')&&Math.abs(n/10-last)<last*.15&&Math.abs(n-last)>last*.3))n/=10;return okW(n)?lb(n):''}
+function weigh(d){const x=D(d);show(`<form><h2>Weight, ${esc(runOf(d))}</h2><label class="f"><span>Pounds</span><input id="w-n" inputmode="decimal" autocomplete="off" value="${x.wt?lb(x.wt):''}" placeholder="187.4"></label><p id="w-err" class="sm warn" role="alert" style="margin-top:8px"></p><div class="acts"><button type="button" data-x="${x.wt?'del':'no'}">${x.wt?'Remove':'Cancel'}</button><button class="go">Save</button></div></form>`,q=>{
+    if(q==='no')return;if(q==='del'){if(x.wthumb){pics[d+'w']='';S.dirty.add('#'+d+'w')}setDay(d,{wt:null,wthumb:null,wpv:Date.now()});return}
+    const n=okW($('#w-n').value);if(!n){$('#w-err').textContent='Enter your weight in pounds, like 187.4.';return false}setDay(d,{wt:n})});setTimeout(()=>$('#w-n')?.focus(),50)}
+const getReader=()=>window.readScale?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='reader.js';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
+async function snap(d,file){if(!file)return;document.activeElement?.blur();let P;try{P=await shrink(file,[[1440,.8],[1280,.72]],900000)}catch{return toast('That picture could not be read. Try another one.')}
+  const im=P.canvas,b={x:.14,y:.4,w:.72,h:.2};let typed=false,turn=0;
+  show(`<form><h2>Check the number</h2><p class="sm soft" style="margin:6px 0 12px">If the box is in the wrong spot, drag it over the numbers. Pull the corner to resize.</p><div id="crop"><img src="${P.full}" alt="Your scale" draggable="false"><div id="cb" role="application" aria-label="Box around the numbers. Arrow keys move it." tabindex="0"><i></i></div></div>
+   <label class="f"><span>Pounds</span><input id="w-n" inputmode="decimal" autocomplete="off" placeholder="Reading it"></label><p id="w-say" class="sm soft" role="status" style="margin-top:8px">Looking for the numbers</p><p id="w-err" class="sm warn" role="alert"></p><div class="acts"><button type="button" data-x="no">Cancel</button><button class="go">Save</button></div></form>`,q=>{
+    if(q==='no')return;const n=okW($('#w-n').value);if(!n){$('#w-err').textContent='Type the number you see on the scale, like 187.4.';return false}
+    pics[d+'w']=P.full;S.dirty.add('#'+d+'w');setDay(d,{wt:n,wthumb:P.thumb,wpv:Date.now()});toast('Weight saved: '+lb(n)+' lb')});
+  const C=$('#crop'),B=$('#cb'),place=()=>{B.style.cssText=`left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%`};place();
+  const read=async()=>{const my=++turn,say=$('#w-say');if(!say)return;say.textContent='Reading it';try{await getReader();const r=await readScale(im,{x:b.x*im.width,y:b.y*im.height,w:b.w*im.width,h:b.h*im.height});if(my!==turn||!$('#w-n'))return;const v=r.sure>.55?tidy(r.text,d):'';
+      if(!typed){$('#w-n').value=v;$('#w-n').placeholder='Type it here'}say.textContent=v?`It reads ${v}. Check it against the picture and fix it if it's off.`:"Can't make it out yet. Fit the box tightly around the numbers, or type it in."}catch{if($('#w-say')){say.textContent='The reader could not load. Type the number in.'}}};
+  let g=null;C.addEventListener('pointerdown',e=>{const q=C.getBoundingClientRect(),x=(e.clientX-q.left)/q.width,y=(e.clientY-q.top)/q.height,size=Math.hypot((x-b.x-b.w)*q.width,(y-b.y-b.h)*q.height)<34;if(!size&&(x<b.x||x>b.x+b.w||y<b.y||y>b.y+b.h)){b.x=Math.max(0,Math.min(1-b.w,x-b.w/2));b.y=Math.max(0,Math.min(1-b.h,y-b.h/2));place()}g={x,y,o:{...b},size,q};C.setPointerCapture(e.pointerId);e.preventDefault()});
+  C.addEventListener('pointermove',e=>{if(!g)return;const x=(e.clientX-g.q.left)/g.q.width-g.x,y=(e.clientY-g.q.top)/g.q.height-g.y;if(g.size){b.w=Math.max(.08,Math.min(1-b.x,g.o.w+x));b.h=Math.max(.03,Math.min(1-b.y,g.o.h+y))}else{b.x=Math.max(0,Math.min(1-b.w,g.o.x+x));b.y=Math.max(0,Math.min(1-b.h,g.o.y+y))}place()});
+  const end=()=>{if(g){g=null;read()}};C.addEventListener('pointerup',end);C.addEventListener('pointercancel',end);
+  B.addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!m)return;e.preventDefault();if(e.shiftKey){b.w=Math.max(.08,Math.min(1-b.x,b.w+m[0]*.02));b.h=Math.max(.03,Math.min(1-b.y,b.h+m[1]*.01))}else{b.x=Math.max(0,Math.min(1-b.w,b.x+m[0]*.02));b.y=Math.max(0,Math.min(1-b.h,b.y+m[1]*.01))}place();clearTimeout(C.t);C.t=setTimeout(read,300)});
+  $('#w-n').addEventListener('input',()=>{typed=!!$('#w-n').value});
+  const hunt=++turn;$('#w-say').textContent='Looking for the numbers';
+  try{await getReader();const f=await findScale(im,t=>/\d\d/.test(t)?tidy(t,d):'',()=>turn!==hunt||!$('#w-n'));if(turn!==hunt||!$('#w-n'))return;
+    if(f){Object.assign(b,{x:f.box.x,y:f.box.y,w:f.box.w,h:f.box.h});place();if(!typed)$('#w-n').value=f.text;$('#w-say').textContent=`It reads ${f.text}. Check it against the picture and fix it if it's off.`;$('#w-n').placeholder='Type it here'}else read()}catch{read()}}
+function weightChart(){const L=weights();if(!L.length)return'<p class="soft" style="margin-top:6px">No weigh-ins yet. Add one from Today.</p>';const a=D(L[0]).wt,z=D(L[L.length-1]).wt,x=z-a;
+  const top=`<div class="figs" style="margin-top:12px"><div><b>${lb(a)}</b><small class="soft">${esc(runOf(L[0]))}</small></div><div><b>${lb(z)}</b><small class="soft">${L.length>1?esc(runOf(L[L.length-1])):'Now'}</small></div><div><b>${Math.abs(x)<.05?'0':(x<0?'\u2212':'+')+lb(Math.abs(x))}</b><small class="soft">lb change</small></div></div>`;if(L.length<2)return top;
+  const v=L.map(d=>D(d).wt),lo=Math.min(...v),hi=Math.max(...v),pad=Math.max(1,(hi-lo)*.15),n0=num(L[0]),n1=num(L[L.length-1]),X=d=>8+(num(d)-n0)/(n1-n0)*304,Y=w=>110-(w-lo+pad)/(hi-lo+2*pad)*100,pts=L.map(d=>X(d).toFixed(1)+','+Y(D(d).wt).toFixed(1));
+  return top+`<svg class="wc" viewBox="0 0 320 118" role="img" aria-label="Weight from ${lb(a)} to ${lb(z)} pounds over ${L.length} weigh-ins"><polyline points="${pts.join(' ')}" fill="none" stroke="var(--go)" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>${pts.length<26?pts.map(q=>`<circle cx="${q.split(',')[0]}" cy="${q.split(',')[1]}" r="3.500" fill="#000" stroke="var(--go)" stroke-width="2"/>`).join(''):''}</svg>`}
 
 function setupView(){head('75 days.<em>7 daily habits.</em>','Make today Day 1.','','t',0,'full');$('#tabs').hidden=true;
   return`<form id="setup"><label class="lab" for="s-start">Start date</label>${field('cal','date','s-start',ymd(new Date()),'required')}<p class="sm soft" style="margin-top:8px">Earlier days are marked complete. You can edit them later.</p>
@@ -499,8 +538,11 @@ function logSheet(d,k){
     setDay(d,{[k]:{kind:dlg.querySelector('[name=kind]:checked').value,min:m,end,out:$('#l-out').checked}})})}
 
 /* ---------- photos ---------- */
-async function pic(d){if(pics[d])return pics[d];if(!db)return D(d).thumb;try{const s=await db.doc(base+'/photos/'+d).get();if(s.exists&&/^data:image\//.test(s.data().d)&&(s.data().at||0)>=(D(d).pv||0)-2000)return pics[d]=s.data().d}catch{}
-  try{const b=await api('GET','photo/'+d),u=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});phone.doc(base+'/photos/'+d).set({d:u,at:Date.now()}).catch(()=>{});return pics[d]=u}catch{}return D(d).thumb}
+async function pic(d){if(pics[d])return pics[d];if(!db)return PK(d).thumb;try{const s=await db.doc(base+'/photos/'+d).get();if(s.exists&&/^data:image\//.test(s.data().d)&&(s.data().at||0)>=(PK(d).pv||0)-2000)return pics[d]=s.data().d}catch{}
+  try{const b=await api('GET','photo/'+d),u=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});phone.doc(base+'/photos/'+d).set({d:u,at:Date.now()}).catch(()=>{});return pics[d]=u}catch{}return PK(d).thumb}
+async function shrink(file,sizes,cap){const u=URL.createObjectURL(file),im=new Image();im.src=u;await im.decode();
+  const mk=(mx,q)=>{const s=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return[c.toDataURL('image/jpeg',q),c]};
+  let out;for(const[m,q]of sizes){out=mk(m,q);if(out[0].length<cap)break}const th=mk(260,.6)[0];URL.revokeObjectURL(u);if(out[0].length<200)throw 0;return{full:out[0],canvas:out[1],thumb:th}}
 async function addPhoto(d,file){
   if(!file)return;document.activeElement?.blur();toast('Getting the photo ready');
   try{
@@ -513,21 +555,21 @@ async function addPhoto(d,file){
     toast('Photo added');soft();
   }catch{toast('That photo could not be read. Try a JPEG or a fresh one from the camera.')}
 }
-async function openPic(d){const u=await pic(d);
-  show(`<h2 style="margin-bottom:12px">${esc(runOf(d))}, ${esc(fmtD(d))}</h2><img src="${esc(u)}" alt="Progress photo"><div class="acts"><button data-x="save">Save to phone</button><button data-x="del">Delete</button><button data-x="no">Close</button></div>`,x=>{
+async function openPic(d){const u=await pic(d),w=d.endsWith('w'),day=w?d.slice(0,-1):d;
+  show(`<h2 style="margin-bottom:12px">${w?'Scale, ':''}${esc(runOf(day))}, ${esc(fmtD(day))}</h2><img src="${esc(u)}" alt="Progress photo"><div class="acts"><button data-x="save">Save to phone</button><button data-x="del">Delete</button><button data-x="no">Close</button></div>`,x=>{
     if(x==='save'){saveFile('day-'+d+'.jpg',blobOf(u));return false}
-    if(x==='del')setTimeout(()=>ask('Delete this photo?','It is removed from this app for good.','Delete photo','red',()=>{pics[d]='';S.dirty.add('#'+d);setDay(d,{photo:null,thumb:null,pv:Date.now()});}),30)})}
+    if(x==='del')setTimeout(()=>ask('Delete this photo?','It is removed from this app for good.','Delete photo','red',()=>{pics[d]='';S.dirty.add('#'+d);setDay(day,w?{wthumb:null,wpv:Date.now()}:{photo:null,thumb:null,pv:Date.now()});}),30)})}
 const blobOf=u=>{const[h,b]=u.split(','),s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:h.slice(5).split(';')[0]})};
 /* the phone's own share sheet first (Save Image, Save to Files), a plain download elsewhere */
 async function saveFile(filename,blob){const f=new File([blob],filename,{type:blob.type});
   try{if(navigator.canShare?.({files:[f]})&&(iOS||/Android/.test(navigator.userAgent))){await navigator.share({files:[f]});return true}}catch(e){if(e.name==='AbortError')return false}
   const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);return true}
-async function backup(){toast('Collecting your photos');const photos={};for(const d in S.days)if(D(d).thumb)photos[d]=await pic(d);const n=Object.keys(photos).length;toast('');
+async function backup(){toast('Collecting your photos');const photos={};for(const d in S.days)for(const k of[d,d+'w'])if(PK(k).thumb)photos[k]=await pic(k);const n=Object.keys(photos).length;toast('');
   const b=new Blob([JSON.stringify({app:'seventyfive',v:1,profile:S.p,days:S.days,photos})],{type:'application/json'});
   show(`<h2>Backup ready</h2><p style="margin-top:8px">${Object.keys(S.days).length} day${Object.keys(S.days).length===1?'':'s'} and ${n} photo${n===1?'':'s'}, ${Math.max(.1,b.size/1e6).toFixed(1)} MB. Choose Save to Files when asked.</p><div class="acts"><button data-x="no">Cancel</button><button class="go" data-x="yes">Save it</button></div>`,x=>{if(x==='yes')saveFile('seventyfive-backup-'+today()+'.json',b).then(k=>{if(k){setP({lastBackup:today()});soft()}})})}
 async function restore(f){try{const j=JSON.parse(await f.text());if(j.app!=='seventyfive'||!j.profile||!j.days)throw 0;
   S.p=merge(S.p,j.profile);S.dirty.add('p');for(const d in j.days)if(isDate(d)){S.days[d]=merge(S.days[d],j.days[d]);S.dirty.add(d)}
-  for(const d in j.photos||{})if(isDate(d)&&D(d).thumb&&/^data:image\//.test(j.photos[d])&&j.photos[d].length<6000000){pics[d]=j.photos[d];S.dirty.add('#'+d)}
+  for(const d in j.photos||{})if(isDate(d.replace(/w$/,''))&&PK(d).thumb&&/^data:image\//.test(j.photos[d])&&j.photos[d].length<6000000){pics[d]=j.photos[d];S.dirty.add('#'+d)}
   keep();flush();document.activeElement?.blur();draw();toast('Backup restored')}catch{toast('That is not a backup from this app. Nothing was changed.')}}
 
 /* ---------- actions ---------- */
@@ -544,6 +586,7 @@ document.addEventListener('click',e=>{
   if(a==='eye'){const i=$('#'+b.dataset.for),s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'Hide':'Show';return}
   if(a==='copycode'){navigator.clipboard.writeText(code).then(()=>toast('Copied'),()=>toast('Press and hold the code to copy it.'));return}
   if(a==='gotcode'){code='';authMode='login';scrollTo(0,0);return draw()}
+  if(a==='weigh')return weigh(b.dataset.d);
   if(a==='remind')return remind(b.dataset.k);
   if(a==='logout')return logout();
   if(a==='pushtest')return void(pushOn?api('POST','push/test'):pushStart().then(()=>api('POST','push/test'))).then(()=>{toast('Sent. It should show up in a few seconds.');draw()},e=>toast(e.message||'Reminders could not be turned on.'));
@@ -573,6 +616,8 @@ document.addEventListener('click',e=>{
   if(a==='backup')return backup();
   const y=scrollY;draw();scrollTo(0,y)});
 document.addEventListener('change',e=>{const t=e.target,d=view||today();
+  if(t.id==='a-adult'){if($('#a-err'))$('#a-err').textContent='';return}
+  if(t.dataset.scale){const q=t.files[0];t.value='';snap(t.dataset.scale,q);return}
   if(t.dataset.file){addPhoto(t.dataset.file,t.files[0]);return}
   if('restore'in t.dataset){if(t.files[0])restore(t.files[0]);t.value='';return}
   if(t.dataset.out){setDay(d,{[t.dataset.out]:{...D(d)[t.dataset.out],out:t.checked}});return soft()}

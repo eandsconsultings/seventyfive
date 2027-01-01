@@ -3,7 +3,7 @@
 // Each person gets one folder: log.json plus their photos. Passwords are scrambled
 // one way (scrypt), sessions and recovery codes are stored only as fingerprints.
 const http=require('http'),fs=require('fs'),fsp=fs.promises,path=require('path'),crypto=require('crypto');
-const DATA=process.env.DATA_DIR||path.join(__dirname,'..','data'),SITE=path.join(__dirname,'..','site'),PORT=+process.env.PORT||8080;
+const DATA=process.env.DATA_DIR||path.join(__dirname,'..','data'),SITE=path.join(__dirname,'..','site'),PORT=+(process.env.PORT??8080);
 const LIVE=process.env.NODE_ENV==='production',COOKIE=LIVE?'__Host-s75':'s75',DAYS=180,MAX_USERS=+process.env.MAX_USERS||100;
 const LIMIT={tries:+process.env.TRIES||10,signups:+process.env.SIGNUPS||5};
 fs.mkdirSync(path.join(DATA,'u'),{recursive:true});
@@ -92,7 +92,7 @@ const MINE={
       send(r,200,{docs:out,seq:L.seq})})},
 };
 /* ---- reminders ---- */
-const TASKS={w0:['Workout 1','45 minutes, one straight session.'],w1:['Workout 2','45 minutes. At least one of the two has to be outside.'],photo:['Take progress picture','Same spot, same light.'],water:['Water',''],pages:['Reading',''],diet:['Diet','Check it off if you stuck to your plan.'],clean:['No cheat meals, no alcohol','Check it off for today.']};
+const TASKS={w0:['Workout 1','45 minutes, one straight session.'],w1:['Workout 2','45 minutes. At least one of the two has to be outside.'],photo:['Take progress picture','Same spot, same light.'],water:['Water',''],pages:['Reading',''],diet:['Diet','Check it off if you stuck to your plan.'],clean:['No cheat meals, no alcohol','Check it off for today.'],wt:['Weigh in','Snap the scale or type it in.']};
 const HM=/^([01]\d|2[0-3]):[0-5]\d$/;
 function setRem(u,p){const o={};for(const k in TASKS){const a=p['rem'+k];if(Array.isArray(a)){const g=[...new Set(a.filter(t=>typeof t==='string'&&HM.test(t)))].slice(0,10);if(g.length)o[k]=g}}
   u.rem=o;u.run={start:isDate(p.start||'')?p.start:'',roll:Number.isInteger(p.roll)&&p.roll>=0&&p.roll<=12?p.roll:3,goal:Number.isFinite(p.goal)?p.goal:128}}
@@ -127,7 +127,7 @@ async function photo(q,r,u,d){const f=path.join(dir(u),d+'.jpg');
   const b=await body(q,1.5e6);if(b.length<200||b[0]!==0xff||b[1]!==0xd8||b[2]!==0xff)throw bad(400,'That is not a photo.');
   await lock(u.id,async()=>{if(!P.users[u.id])throw bad(401,'Log in again.');await fsp.mkdir(dir(u),{recursive:true});const n=(await fsp.readdir(dir(u))).filter(x=>x.endsWith('.jpg'));if(n.length>=400&&!n.includes(d+'.jpg'))throw bad(413,'This account is full of photos.');await write(f,b)});send(r,200,{ok:true})}
 /* ---- the app's own files, loaded once ---- */
-const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
+const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.bin':'application/octet-stream','.txt':'text/plain; charset=utf-8'};
 const files={};const h=crypto.createHash('sha256');for(const n of fs.readdirSync(SITE).sort()){const b=fs.readFileSync(path.join(SITE,n));files['/'+n]={b,type:TYPE[path.extname(n)]||'application/octet-stream'};h.update(b)}
 const VERSION=h.digest('hex').slice(0,10);files['/sw.js'].b=Buffer.from(files['/sw.js'].b.toString().replace("VERSION='dev'",`VERSION='${VERSION}'`));files['/']=files['/index.html'];
 for(const k in files)files[k].tag='"'+sha(files[k].b).slice(0,20)+'"';
@@ -139,7 +139,7 @@ async function handle(q,r){
     if(q.method!=='GET'){/* only this app's own pages may change anything */
       const o=q.headers.origin;if(q.headers['x-app']!=='75'||(o&&new URL(o==='null'?'http://null':o).host!==q.headers.host))throw bad(403,'Not allowed.')}
     const k=q.method+' '+p;if(Object.hasOwn(API,k))return API[k](q,r);
-    const m=/^\/api\/photo\/(\d{4}-\d\d-\d\d)$/.exec(p);if(!m&&!Object.hasOwn(MINE,k))throw bad(404,'Not found.');
+    const m=/^\/api\/photo\/(\d{4}-\d\d-\d\dw?)$/.exec(p);if(!m&&!Object.hasOwn(MINE,k))throw bad(404,'Not found.');
     const u=me(q);if(!u)throw bad(401,'Log in again.');return m?photo(q,r,u,m[1]):MINE[k](q,r,u)}
   if(q.method!=='GET'&&q.method!=='HEAD')throw bad(405,'Not allowed.');
   const f=Object.hasOwn(files,p)&&files[p];if(!f)throw bad(404,'Not found.');
