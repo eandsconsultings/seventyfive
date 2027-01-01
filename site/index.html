@@ -76,6 +76,7 @@ dialog img{width:100%;border-radius:10px;display:block;max-height:66vh;object-fi
 #toast:empty{display:none}
 .file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
 .sk{height:72px;background:var(--panel);border-radius:10px;margin-top:16px}
+::placeholder{color:var(--soft);opacity:1}.pick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.pick button{border-radius:22px;padding:10px 16px;font-weight:400}.pick [aria-pressed=true]{background:var(--done);border-color:var(--done);color:var(--ondone);font-weight:500}
 .steps{padding:0;margin:20px 0;list-style:none}.steps li{display:flex;gap:14px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);font-size:17px}.steps svg{color:var(--done)}
 @supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#13262d;--soft:#536870;--line:#dbe3e5;--panel:#eef3f4;--field:#0e4557;--done:#0e5a72;--ondone:#fff;--bad:#a82613}input,textarea,select{border-color:#9fb0b6}}
 </style>
@@ -300,7 +301,7 @@ function settingsView(){const c=cfg();head('Settings','Changes save as you make 
   <label class="f"><span>I usually go to bed at</span><input type="time" id="bed" data-set="bed" value="${c.bed}"><small>Used to work out your latest workout start and water pace.</small></label>
   <label class="f"><span>A new day starts at</span><select id="roll" data-set="roll">${hrs}</select><small>Anything you log before this counts for the day before. Night shift: pick a later hour.</small></label></section>
   <section><h2>Your plan</h2>
-  <label class="f"><span>Diet plan</span><input id="diet" data-set="diet" maxlength="120" value="${esc(S.p.diet||'')}" placeholder="For example, no sugar, no fast food"></label>
+  <label class="f" for="diet"><span>Diet plan</span></label>${picks('diet',S.p.diet)}<input id="diet" data-set="diet" maxlength="120" value="${esc(S.p.diet||'')}" placeholder="Or type your own rules">
   <label class="f"><span>My bottle, in ounces</span><input id="bottle" data-set="bottle" inputmode="numeric" value="${c.bottle}"><small>Becomes one of the quick-add buttons.</small></label>
   <label class="f"><span>Water goal, in ounces</span><input id="goal" data-set="goal" inputmode="numeric" value="${c.goal}"><small>128 is the official gallon.</small></label>
   <label class="f"><span>Day 1</span><input type="date" id="start" data-set="start" value="${esc(S.p.start)}" max="${plus(today(),60)}"><small>Your logged days stay on their own dates.</small></label></section>
@@ -310,10 +311,15 @@ function settingsView(){const c=cfg();head('Settings','Changes save as you make 
 
 function installView(){const sv=p=>`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;$('#tabs').hidden=true;
   return`<section><ol class="steps"><li>${sv('<path d="M12 15V3.500M8 7l4-4 4 4M7 10.500H5.500v10h13v-10H17"/>')}<span>Tap Share in Safari. On newer iPhones it may be behind the three dots.</span></li><li>${sv('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.500v7M8.500 12h7"/>')}<span>Scroll down and tap Add to Home Screen, then Add.</span></li><li>${sv('<circle cx="12" cy="12" r="8.500"/><path d="M8.500 12.500l2.500 2.500 5-5.500"/>')}<span>Open Seventyfive from the new icon.</span></li></ol><p class="sm soft">If you opened this link inside another app, open it in Safari first.</p><button class="bare" style="padding-left:0;margin-top:10px" data-a="anyway">Use it in the browser anyway</button></section>`}
+/* tap one to fill the box, then change the wording to fit */
+const DIETS=[['No junk','No fast food, sweets or soda'],['High protein','Protein at every meal, no sweets or fried food'],['Low carb','No bread, pasta, rice, potatoes or sugar'],['Whole foods','Meat, fish, eggs, fruit, vegetables and nuts, nothing processed'],['Mediterranean','Fish, chicken, vegetables, beans and olive oil, no sweets'],['Track macros','Log every meal and stay on my macros']];
+const picks=(id,v)=>`<div class="pick" role="group" aria-label="Common diets">${DIETS.map((x,i)=>`<button type="button" data-a="diet" data-i="${i}" data-for="${id}" aria-pressed="${v===x[1]}">${x[0]}</button>`).join('')}</div>`;
+const marks=id=>{for(const b of document.querySelectorAll(`[data-for=${id}]`))b.setAttribute('aria-pressed',DIETS[b.dataset.i][1]===$('#'+id).value.trim())};
+document.addEventListener('input',e=>{if(/^(s-)?diet$/.test(e.target.id))marks(e.target.id)});
 function setupView(){head('75 days. Seven things a day.','Three answers and you are on Day 1.');$('#tabs').hidden=true;
   const t=ymd(new Date());
   return`<form id="setup"><label class="f"><span>When is your Day 1?</span><input type="date" id="s-start" value="${t}" required><small>Already started? Pick the date. Earlier days are marked done and you can edit them.</small></label>
-  <label class="f"><span>What diet are you following?</span><input id="s-diet" maxlength="120" placeholder="For example, no sugar, no fast food"><small>Your choice. You can fill this in later.</small></label>
+  <label class="f" for="s-diet"><span>What diet are you following?</span></label>${picks('s-diet','')}<input id="s-diet" maxlength="120" placeholder="Or type your own rules"><p class="sm soft" style="margin-top:6px">Tap one, then change the wording to fit. You can change it later in Settings.</p>
   <label class="f"><span>When do you usually go to bed?</span><input type="time" id="s-bed" value="22:30" required><small>So the app can tell you the latest time to start a workout.</small></label>
   <p class="sm soft" style="margin-top:20px">Moving from the first version? <label style="color:var(--done);text-decoration:underline;position:relative;display:inline-block;padding:12px 0">Restore your backup<input type="file" accept=".json,application/json" data-restore aria-label="Restore your backup" style="position:absolute;inset:0;opacity:0;min-height:0;height:100%;padding:0"></label></p>
   <p class="sm soft" style="margin-top:8px">This is a hard program on your body. Check with a doctor first if you have a health condition.</p>
@@ -403,7 +409,8 @@ function restart(from,endDay){const p=S.p,last=endDay||plus(from,-1);
   setP({start:from,past,okTo:null});view=null;tab='today';scrollTo(0,0);soft()}
 const go=()=>{scrollTo(0,0);draw()};
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,d=view||today(),x=D(d),k=b.dataset.k;
+  const b=e.target.closest('[data-a]');if(!b)return;
+  if(b.dataset.a==='diet'){const f=$('#'+b.dataset.for);f.value=DIETS[b.dataset.i][1];marks(f.id);f.dispatchEvent(new Event('change',{bubbles:true}));return}const a=b.dataset.a,d=view||today(),x=D(d),k=b.dataset.k;
   if(document.activeElement&&document.activeElement!==b)document.activeElement.blur();
   if(a==='anyway'){anyway=true;return draw()}
   if(a==='tab'){tab=b.dataset.t;view=null;return go()}

@@ -32,7 +32,9 @@ with sync_playwright() as pw:
         p=tempfile.mktemp('.json');json.dump(data,open(p,'w'));g.set_input_files('[data-restore]',p);adv(g,600)
     saved=lambda g:g.locator('#save').inner_text()
     # first morning
-    g=page('2027-01-01T09:20:00');shot(g,'1-setup');g.fill('#s-diet','No sugar');g.click('#setup button');adv(g,500);shot(g,'2-day1')
+    g=page('2027-01-01T09:20:00');shot(g,'1-setup')
+    A(g,'diet',0);chk('tapping a diet fills the box',g.input_value('#s-diet')=='No fast food, sweets or soda');shot(g,'1-setup-picked')
+    A(g,'diet',1);chk('only one picked',g.locator('.pick [aria-pressed=true]').count()==1);g.fill('#s-diet','My own plan');chk('typing your own clears the pick',g.locator('.pick [aria-pressed=true]').count()==0);A(g,'diet',0);g.click('#setup .go');adv(g,500);shot(g,'2-day1')
     chk('day 1 with a latest start time','7 left' in T(g) and 'by 6 pm' in T(g))
     A(g,'sip',2);A(g,'sip',0);A(g,'sip',1);chk('warns on water too fast','last hour' in T(g));A(g,'unsip');chk('undo','40 of 128' in T(g))
     A(g,'run');adv(g,20*60000);g.reload();adv(g,800);chk('timer survives closing the app',g.locator('.clock').inner_text().startswith('20:'))
@@ -45,6 +47,7 @@ with sync_playwright() as pw:
     g.evaluate('localStorage.clear()');g.reload();adv(g,900);chk('survives losing the quick copy','40 of 128' in T(g) and g.input_value('#note')=='Cold out')
     adv(g,16200000);A(g,'log',1);g.check('#l-out');g.click('dialog .go');adv(g,300);[A(g,'sip',2) for _ in range(3)]
     A(g,'flip',0);A(g,'flip',1);chk('day complete','Everything is done' in T(g));shot(g,'4-done')
+    chk('diet shows on today','No fast food, sweets or soda' in T(g));g.locator('[data-t=settings]').click();adv(g,200);A(g,'diet',2);g.reload();adv(g,800);chk('diet change in settings sticks','No bread' in g.input_value('#diet'))
     for v in('days','photos','rules','settings'):
         g.locator(f'[data-t={v}]').last.click();adv(g,300);shot(g,'5-'+v);chk(v+' fits',g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     A(g,'backup');g.wait_for_timeout(300);chk('backup counts','1 day and 1 photo' in T(g))
@@ -67,7 +70,7 @@ with sync_playwright() as pw:
         g=page('2027-01-03T12:00:00',w,h,dk);put(g,two);shot(g,f'8-{w}');chk(f'{w} wide fits',g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
         sm=g.evaluate("[...document.querySelectorAll('button,.btn')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.height<44||r.width<44)}).map(e=>e.textContent)");chk(f'{w} tap sizes {sm}',not sm)
     # no signal
-    g=page('2027-01-01T09:20:00',sw='allow');g.evaluate('navigator.serviceWorker.ready.then(()=>1)');g.wait_for_timeout(800);g.click('#setup button');adv(g,400);srv.shutdown();srv.server_close()
+    g=page('2027-01-01T09:20:00',sw='allow');g.evaluate('navigator.serviceWorker.ready.then(()=>1)');g.wait_for_timeout(800);g.click('#setup .go');adv(g,400);srv.shutdown();srv.server_close()
     g.reload();adv(g,1000);chk('opens with no signal','Day 1' in T(g));A(g,'sip',0);g.reload();adv(g,1000);chk('logs with no signal','8 of 128' in T(g));chk('font offline',g.evaluate("document.fonts.check('500 20px Archivo')"))
     b.close()
 print('errors',errs);sys.exit(1 if bad or errs else 0)
