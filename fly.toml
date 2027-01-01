@@ -5,6 +5,7 @@ primary_region = "iad"
 
 [env]
   MAX_USERS = "100"
+  ORIGIN = "https://seventyfive-app.fly.dev"
 
 [mounts]
   source = "data"

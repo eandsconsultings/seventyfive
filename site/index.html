@@ -86,6 +86,7 @@ dialog img{width:100%;border-radius:10px;display:block;max-height:66vh;object-fi
 .codebox{font:400 clamp(25px,7.5vw,36px)/1.2 var(--d);letter-spacing:.03em;background:var(--panel);border:1.5px solid var(--go);border-radius:14px;padding:20px 10px;text-align:center;-webkit-user-select:all;user-select:all;white-space:nowrap}
 .pw .bare{position:absolute;right:6px;top:50%;transform:translateY(-50%)}#auth .lab,dialog .lab{font-weight:600;text-transform:uppercase;display:block;margin:20px 0 8px}#auth>.lab:first-child{margin-top:2px}
 .notebtn{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:14px 0;font-weight:400}.notebtn .nt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;line-height:1.4;white-space:pre-line}
+.forgot{border:0;background:none;padding:8px 0;font-size:16px;text-decoration:underline;text-underline-offset:3px;margin-top:4px}#bio .wide{gap:12px;min-height:60px}.or{display:flex;align-items:center;gap:12px;margin:18px 0 -4px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .steps{padding:0;margin:0 0 12px;list-style:none}.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:16px 0;border-bottom:1px solid var(--line);font-size:18px;font-weight:600;align-items:start}.steps b{font-size:36px;line-height:.9;color:var(--go)}.steps li p{margin-bottom:10px}.fake{display:inline-flex;align-items:center;gap:12px;background:#f2f2f4;color:#111;border-radius:12px;padding:10px 14px;font-weight:500;font-size:17px;min-height:46px}
 .point{position:fixed;bottom:10px;left:50%;margin-left:-26px;width:52px;height:52px;border-radius:50%;background:var(--go);color:#000;display:grid;place-items:center;z-index:6;animation:bob 1.1s ease-in-out infinite alternate}.point.pr{left:auto;right:16px;margin:0}@keyframes bob{to{transform:translateY(-12px)}}#inst{margin-bottom:16px}#inst .wide{background:var(--panel);font-size:25px;min-height:56px}
 .mark{height:38px;width:auto}.word{font-size:22px;line-height:1;color:#fff;border-left:1.5px solid #777;padding-left:12px;transform:none}#save{display:flex;gap:6px;align-items:center;font-size:15px}#top .bar>span:first-child{display:flex;align-items:center;gap:12px}
@@ -366,7 +367,7 @@ function settingsView(){const c=cfg();head('Settings','Changes save as you make 
   <label class="f"><span>Water goal, in ounces</span><input id="goal" data-set="goal" inputmode="numeric" value="${c.goal}"><small>128 is the official gallon.</small></label>
   <label class="f"><span>Day 1</span>${field('cal','date','start',S.p.start,`data-set="start" max="${plus(today(),60)}"`)}<small>Your logged days stay on their own dates.</small></label></section>
   <section><h2>Reminders</h2><p class="soft" style="margin:6px 0 4px">${pushOn?'On for this phone. Set the times here or on each task.':'Set a time on any task and this phone asks to allow alerts.'}</p>${Object.keys(TT).map(k=>`<div class="remset"><span>${TT[k]}</span>${remBtn(k)}</div>`).join('')}<div class="row" style="margin-top:16px"><button data-a="pushtest">${pushOn?'Send a test':'Turn on and test'}</button>${pushOn?'<button class="bare" data-a="pushoff">Turn off on this phone</button>':''}</div></section>
-  <section><h2>Account</h2><p style="margin:6px 0 14px">${esc(user.email)}</p><div class="row"><button data-a="logout">Log out</button><button data-a="newpw">Change password</button><button data-a="newcode">New recovery code</button></div></section>
+  <section><h2>Account</h2><p style="margin:6px 0 14px">${esc(user.email)}</p><div class="row"><button data-a="logout">Log out</button>${bioOK?keysOn?`<button data-a="bioff">Turn off ${iOS||/Mac/.test(navigator.platform)?FID:'face or fingerprint'}</button>`:`<button data-a="bioset">Turn on ${iOS||/Mac/.test(navigator.platform)?FID:'face or fingerprint'}</button>`:''}<button data-a="newpw">Change password</button><button data-a="newcode">New recovery code</button></div></section>
   <section><h2>Your data</h2><p class="soft" style="margin:6px 0 14px">Your log and photos save to this phone first, then to your account, so they come back when you log in on a new phone. ${S.p.lastBackup?'Last backup file: '+esc(fmtD(S.p.lastBackup))+'.':'You can also keep your own backup file.'}</p><div class="row"><button data-a="backup">Save a backup</button><label class="btn file">Restore a backup<input type="file" accept=".json,application/json" data-restore aria-label="Restore a backup"></label></div></section>
   <section><h2>Start over</h2><p class="soft" style="margin:6px 0 14px">Goes back to Day 1. This run is kept under Days with its photos and notes.</p><button data-a="restart">Restart from Day 1</button></section>
   <section><button class="bare" style="padding-left:0" data-a="delacct">Delete my account</button></section>`}
@@ -387,18 +388,21 @@ let authMode=LS.get('sf75:user')||LS.get('sf75:was')?'login':'signup',authMsg=''
 const eye=(id,l,ac)=>`<label class="lab" for="${id}">${l}</label><span class="ctl pw"><input id="${id}" type="password" autocomplete="${ac}" maxlength="200" required style="padding-left:16px;padding-right:76px"><button type="button" class="bare" data-a="eye" data-for="${id}">Show</button></span>`;
 const rule=`<p class="sm soft" id="pw-rule" style="margin-top:8px">At least 10 characters</p>`;
 function authView(){const m=authMode;$('#tabs').hidden=true;
+  if(m==='bio'){head('Skip the<em>password.</em>','Log in with '+FID+' next time.','','t',0,'full');bioPrep().catch(()=>{});
+    return`<section id="auth" data-m="bio"><p class="soft">Your phone does the checking. Seventyfive never sees or stores your face or fingerprint.</p><p class="sm warn" id="a-err" role="alert" style="margin-top:12px"></p><button class="go wide" style="margin-top:14px" data-a="bioyes"><span>Turn it on</span></button><button class="bare" style="width:100%;margin-top:8px" data-a="biono">Not now</button></section>`}
   if(m==='code'){head('Save your<em>recovery code.</em>','It is the only way back in if you forget your password.','','t',0,'full');
     return`<section id="auth" data-m="code"><p class="codebox" id="code">${esc(code)}</p><p class="sm soft" style="margin:12px 0 18px">Screenshot it or keep it in your notes. This app doesn't send emails, so nobody can send you a new one.</p><div class="row"><button data-a="copycode">Copy it</button></div><button class="go wide" style="margin-top:22px" data-a="gotcode">I saved it</button></section>`}
   head({login:'Welcome<em>back.</em>',signup:'75 days.<em>7 daily habits.</em>',reset:'Set a new<em>password.</em>'}[m],{login:'Log in to pick up where you left off.',signup:'Create your account.',reset:'Use the recovery code you saved.'}[m],'','t',0,'full');
   const sw=(t,l)=>`<button type="button" class="bare" data-a="auth" data-m="${t}">${l}</button>`;
   return`<form id="auth" data-m="${m}" novalidate><div id="inst" ${canInstall?'':'hidden'}><button type="button" class="wide" data-a="install"><span>Put the icon on this ${/Android/.test(navigator.userAgent)?'phone':'computer'}</span></button></div>${authMsg?`<p class="note" style="margin:0 0 6px">${esc(authMsg)}</p>`:''}${m==='signup'?`<span class="lab">I am</span>${sexes()}`:''}
-  <label class="lab" for="a-email">Email</label><input id="a-email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="250" value="${esc(expired&&user?user.email:'')}" required>
+  ${m==='login'?`<div id="bio" ${bioOK?'':'hidden'}><button type="button" class="wide ${LS.get('sf75:bio')?'go':''}" data-a="biologin">${icon('face').replace(/"24"/g,'"30"')}<span>${iOS||/Mac/.test(navigator.platform)?FID:'Face or fingerprint'}</span></button><p class="or sm soft"><span>or use your password</span></p></div>`:''}<label class="lab" for="a-email">Email</label><input id="a-email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="250" value="${esc(expired&&user?user.email:'')}" required>
   ${m==='reset'?`<label class="lab" for="a-code">Recovery code</label><input id="a-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXX-XXXX-XXXX-XXXX" required>`:''}
-  ${eye('a-pw',m==='reset'?'New password':'Password',m==='login'?'current-password':'new-password')}${m==='login'?'':rule}
+  ${eye('a-pw',m==='reset'?'New password':'Password',m==='login'?'current-password':'new-password')}${m==='login'?'<button type="button" class="forgot" data-a="auth" data-m="reset">Forgot password?</button>':rule}
   ${m==='signup'?`<label class="sw"><input type="checkbox" id="a-adult">I am 18 or older</label>`:''}
   <p class="sm warn" id="a-err" role="alert" style="margin-top:12px"></p>
   <button class="go wide" style="margin-top:12px"><span>${{login:'Log in',signup:'Create account',reset:'Save password'}[m]}</span></button>
-  <div class="row" style="justify-content:center;margin:12px 0 8px">${m==='login'?sw('signup','Create an account')+sw('reset','Forgot password'):sw('login',m==='signup'?'I already have an account':'Back to log in')}</div>
+  <div class="row" style="justify-content:center;margin:12px 0 8px">${m==='login'?sw('signup','Create an account'):sw('login',m==='signup'?'I already have an account':'Back to log in')}</div>
+  ${m==='reset'?`<p class="sm soft" style="margin-bottom:36px">${bioOK?'No code? If you turned on '+FID+', go back and log in with it, then pick a new password in Settings. ':''}The code was shown when you signed up. It looks like ABCD-EFGH-JKLM-NPQR.</p>`:''}
   ${m==='signup'?'<p class="sm soft" style="text-align:center;margin-bottom:36px">Your log and photos are private to your account. We keep your email only so you can log in.</p>':''}</form>`}
 async function signIn(u){const old=expired&&user&&user.id===u.id;expired=false;authMsg='';LS.set('sf75:user',JSON.stringify(u));LS.set('sf75:was','1');
   if(old){user=u;sync();return}
@@ -409,7 +413,7 @@ async function doAuth(f){const m=f.dataset.m,er=$('#a-err'),b=f.querySelector('.
   if(m==='signup'&&!$('#a-adult').checked)return no('You need to be 18 or older to sign up. Check the box if you are.');
   er.textContent='';b.disabled=true;b.firstElementChild.textContent='One second';
   try{const j=await api('POST',m,{email,password:pw,code:m==='reset'?$('#a-code').value:undefined,adult:m==='signup'||undefined});document.activeElement?.blur();
-    const sex=who();await signIn(j.user);if(m==='signup')setP({sex});whoPick='';if(j.code){code=j.code;authMode='code'}scrollTo(0,0);draw()
+    const sex=who();await signIn(j.user);if(m==='signup')setP({sex});whoPick='';keysOn=j.keys||0;if(j.code){code=j.code;authMode='code'}else if(bioOffer())authMode='bio';scrollTo(0,0);draw()
   }catch(e){if(!$('#a-err'))return;b.disabled=false;b.firstElementChild.textContent={login:'Log in',signup:'Create account',reset:'Save password'}[m];no(e.message||'Something went wrong. Try again.')}}
 async function wipe(){const id=user.id;try{const d=await idb,t=d.transaction('kv','readwrite');t.objectStore('kv').delete(IDBKeyRange.bound('u/'+id,'u/'+id+'/\uffff'));await new Promise(r=>{t.oncomplete=t.onerror=t.onabort=r})}catch{}
   LS.del(key());LS.del('sf75:user');for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('sf75:'+id))LS.del(k)}for(const k in pics)delete pics[k];
@@ -418,6 +422,25 @@ async function logout(){if(up.size)await sync();const go=async()=>{try{await pus
   up.size?ask('Log out now?','Some of your log has not reached your account yet. Logging out deletes it from this phone.','Log out anyway','red',go):ask('Log out?','Your log stays in your account. Log back in any time.','Log out','go',go)}
 const acct=(t,html,btn,cls,fn)=>show(`<form><h2>${t}</h2>${html}<p id="x-err" class="sm warn" role="alert" style="margin-top:10px"></p><div class="acts"><button type="button" data-x="no">Cancel</button><button class="${cls}">${btn}</button></div></form>`,x=>{if(x!=='save')return;const b=dlg.querySelector('.acts button:last-child');b.disabled=true;fn().then(()=>dlg.close(),e=>{b.disabled=false;const q=$('#x-err');if(q)q.textContent=e.message||'Something went wrong.'});return false});
 const bell='<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 20.500h4"/>';ic.bell=bell;
+
+/* ---------- Face ID ---------- */
+ic.face='<path d="M4 8.500V6a2 2 0 0 1 2-2h2.500M15.500 4H18a2 2 0 0 1 2 2v2.500M20 15.500V18a2 2 0 0 1-2 2h-2.500M8.500 20H6a2 2 0 0 1-2-2v-2.500M9 9v1.500M15 9v1.500M12 9v3.500h-1M9 15.500c1.800 1.400 4.200 1.400 6 0"/>';
+const FID=iOS?'Face ID':/Mac/.test(navigator.platform)?'Touch ID':/Android/.test(navigator.userAgent)?'your face or fingerprint':'your face, finger or PIN';
+let bioOK=false,keysOn=0,q1=null,keyAt=0;
+const b64u=b=>{let s='';for(const x of new Uint8Array(b))s+=String.fromCharCode(x);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},u64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice(0,(4-s.length%4)%4)),c=>c.charCodeAt(0));
+const bioReady=(async()=>{try{bioOK=!!window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch{}if(bioOK&&!user){const a=$('#bio');if(a)a.hidden=false;bioAsk()}return bioOK})();
+/* fetched ahead of the tap, because iPhones want the Face ID request to follow the tap directly */
+const bioAsk=()=>api('POST','passkey/start').then(j=>{q1={...j,at:Date.now()}},()=>{q1=null});
+const bioErr=e=>({message:e?.status||e?.net?e.message:e?.name==='NotAllowedError'?'Cancelled, or nothing is set up on this phone yet. You can use your password.':e?.name==='InvalidStateError'?'It is already on for this phone.':'That did not work on this phone. You can use your password.'});
+async function bioLogin(){const er=$('#a-err');er.textContent='';try{if(!q1||Date.now()-q1.at>24e4)await bioAsk();if(!q1)throw{net:true,message:'No connection. Check your signal and try again.'};const j=q1;q1=null;
+    const c=await navigator.credentials.get({publicKey:{challenge:u64(j.challenge),rpId:j.host,userVerification:'required',timeout:120000}}),x=c.response;
+    const o=await api('POST','passkey/login',{id:c.id,clientData:b64u(x.clientDataJSON),auth:b64u(x.authenticatorData),sig:b64u(x.signature)});keysOn=o.keys;keyAt=Date.now();LS.set('sf75:bio','1');await signIn(o.user);scrollTo(0,0);draw()
+  }catch(e){bioAsk();const q=$('#a-err');if(q)q.textContent=bioErr(e).message}}
+let q2=null;const bioPrep=pw=>api('POST','passkey/new',{password:pw}).then(j=>q2=j);
+async function bioOn(){if(!q2)await bioPrep();const j=q2;q2=null;
+  const c=await navigator.credentials.create({publicKey:{challenge:u64(j.challenge),rp:{id:j.host,name:'Seventyfive'},user:{id:u64(j.user),name:j.email,displayName:j.email},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],excludeCredentials:j.have.map(id=>({type:'public-key',id:u64(id)})),authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'},timeout:120000,attestation:'none'}}),x=c.response;
+  const o=await api('POST','passkey/add',{clientData:b64u(x.clientDataJSON),auth:b64u(x.getAuthenticatorData()),key:b64u(x.getPublicKey())});keysOn=o.keys;LS.set('sf75:bio','1')}
+const bioOffer=()=>bioOK&&!keysOn&&!LS.get('sf75:bio')&&LS.get('sf75:nobio')!==user?.id;
 
 /* ---------- reminders ---------- */
 const TT={w0:'Workout 1',w1:'Workout 2',photo:'Take progress picture',water:'Water',pages:'Reading',diet:'Diet',clean:'No cheat meals',wt:'Weigh in'};
@@ -498,7 +521,7 @@ function setupView(){head('75 days.<em>7 daily habits.</em>','Make today Day 1.'
 document.addEventListener('input',e=>{if(e.target.id==='s-start'&&e.target.value){const n=diff(e.target.value,today())+1;$('#s-go').textContent='Start Day '+Math.max(1,n);$('#top .say').textContent=n===1?'Make today Day 1.':n>1?'You are on day '+n+'.':'Day 1 is '+fmtD(e.target.value,{weekday:'long',month:'long',day:'numeric'})+'.'}});
 
 function draw(){
-  if(!user||expired||authMode==='code'){if(mustInstall&&!anyway&&!user){head('Put it on<em>your phone.</em>','It opens full screen, works with no signal and can remind you.','','t',0,'full');$('#app').innerHTML=installView();return}
+  if(!user||expired||authMode==='code'||authMode==='bio'){if(mustInstall&&!anyway&&!user){head('Put it on<em>your phone.</em>','It opens full screen, works with no signal and can remind you.','','t',0,'full');$('#app').innerHTML=installView();return}
     const a=$('#auth');if(!a||a.dataset.m!==authMode){$('#app').innerHTML=authView();badge()}return}
   if(!ready)return;
   if(!S.p.start){
@@ -595,14 +618,19 @@ document.addEventListener('click',e=>{
   if(a==='auth'){const em=$('#a-email')?.value;authMode=b.dataset.m;authMsg='';draw();if(em&&$('#a-email'))$('#a-email').value=em;return}
   if(a==='eye'){const i=$('#'+b.dataset.for),s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'Hide':'Show';return}
   if(a==='copycode'){navigator.clipboard.writeText(code).then(()=>toast('Copied'),()=>toast('Press and hold the code to copy it.'));return}
-  if(a==='gotcode'){code='';authMode='login';scrollTo(0,0);return draw()}
+  if(a==='gotcode'){code='';authMode=bioOffer()?'bio':'login';scrollTo(0,0);return draw()}
+  if(a==='biologin')return void bioLogin();
+  if(a==='biono'){LS.set('sf75:nobio',user.id);authMode='login';scrollTo(0,0);return draw()}
+  if(a==='bioyes')return void bioOn().then(()=>{authMode='login';scrollTo(0,0);draw();toast('You can log in with '+FID+' now')},e=>{const q=$('#a-err');if(q)q.textContent=bioErr(e).message;bioPrep().catch(()=>{})});
+  if(a==='bioset')return acct('Turn on '+FID,eye('x-old','Your password','current-password'),'Continue','go',()=>bioPrep($('#x-old').value).then(()=>setTimeout(()=>show(`<h2>One more tap</h2><p style="margin-top:8px">Your phone asks for ${FID} next.</p><p id="x-err" class="sm warn" role="alert" style="margin-top:10px"></p><div class="acts"><button data-x="no">Cancel</button><button class="go" data-x="yes">Turn it on</button></div>`,x=>{if(x!=='yes')return;bioOn().then(()=>{dlg.close();draw();toast('You can log in with '+FID+' now')},e=>{const q=$('#x-err');if(q)q.textContent=bioErr(e).message;bioPrep().catch(()=>{})});return false}),40)));
+  if(a==='bioff')return ask('Turn off '+FID+'?','It stops working for this account on every phone. Your password still works.','Turn off','red',()=>api('POST','passkey/off').then(()=>{keysOn=0;LS.del('sf75:bio');draw();toast('Turned off')},e=>toast(e.message)));
   if(a==='weigh')return weigh(b.dataset.d);
   if(a==='remind')return remind(b.dataset.k);
   if(a==='logout')return logout();
   if(a==='pushtest')return void(pushOn?api('POST','push/test'):pushStart().then(()=>api('POST','push/test'))).then(()=>{toast('Sent. It should show up in a few seconds.');draw()},e=>toast(e.message||'Reminders could not be turned on.'));
   if(a==='pushoff')return void pushOff().then(()=>{toast('Reminders are off on this phone');draw()},e=>toast(e.message||'Try again when you have signal.'));
-  if(a==='newpw')return acct('Change password',eye('x-old','Current password','current-password')+eye('x-new','New password','new-password')+'<p class="sm soft" style="margin-top:8px">At least 10 characters. Your other devices get logged out.</p>','Save','go',()=>$('#x-new').value.length<10?Promise.reject({message:'Use at least 10 characters for the new password.'}):api('POST','password',{password:$('#x-old').value,next:$('#x-new').value}).then(()=>toast('Password changed')));
-  if(a==='newcode')return acct('New recovery code','<p style="margin-top:8px">Your old code stops working.</p>'+eye('x-old','Your password','current-password'),'Get a new code','go',()=>api('POST','code',{password:$('#x-old').value}).then(j=>{code=j.code;authMode='code';scrollTo(0,0);setTimeout(draw,30)}));
+  if(a==='newpw')return acct('Change password',(Date.now()-keyAt<54e4?'<p class="soft" style="margin-top:8px">You just logged in with '+FID+', so your old password isn\'t needed.</p>':eye('x-old','Current password','current-password'))+eye('x-new','New password','new-password')+'<p class="sm soft" style="margin-top:8px">At least 10 characters. Your other devices get logged out.</p>','Save','go',()=>$('#x-new').value.length<10?Promise.reject({message:'Use at least 10 characters for the new password.'}):api('POST','password',{password:$('#x-old')?.value,next:$('#x-new').value}).then(()=>toast('Password changed')));
+  if(a==='newcode')return acct('New recovery code','<p style="margin-top:8px">Your old code stops working.</p>'+(Date.now()-keyAt<54e4?'':eye('x-old','Your password','current-password')),'Get a new code','go',()=>api('POST','code',{password:$('#x-old')?.value}).then(j=>{code=j.code;authMode='code';scrollTo(0,0);setTimeout(draw,30)}));
   if(a==='delacct')return acct('Delete your account?','<p style="margin-top:8px">This deletes your log, notes and photos for good, here and in your account. It cannot be undone. Save a backup first if you want to keep them.</p>'+eye('x-old','Your password','current-password'),'Delete account','red',()=>api('POST','delete',{password:$('#x-old').value}).then(()=>{setTimeout(wipe,50)}));
   if(a==='anyway'){anyway=true;return draw()}
   if(a==='tab'){tab=b.dataset.t;view=null;return go()}
@@ -648,7 +676,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='auth'){e.preventDefault
 
 /* ---------- start ---------- */
 function boot(h={}){if(h&&h.tab){tab=h.tab;view=h.view||null}try{const u=JSON.parse(LS.get('sf75:user'));if(u&&/^[a-f0-9]{18}$/.test(u.id))user=u}catch{}
-  if(user){if(loadLocal()&&S.p.start){ready=true;draw()}connect();pushCheck().then(on=>{if(on&&tab==='settings')soft();if(on)pushStart().catch(()=>{})});return}
+  if(user){if(loadLocal()&&S.p.start){ready=true;draw()}connect();api('GET','me').then(j=>{if(j.user){keysOn=j.keys;if(tab==='settings')soft()}}).catch(()=>{});pushCheck().then(on=>{if(on&&tab==='settings')soft();if(on)pushStart().catch(()=>{})});return}
   draw();api('GET','me').then(j=>{if(j.user&&!user)return signIn(j.user)}).catch(()=>{})}
 let back={};try{back=JSON.parse(sessionStorage.getItem('sf75:at')||'{}')}catch{}
 addEventListener('pagehide',()=>{try{sessionStorage.setItem('sf75:at',JSON.stringify({tab,view}))}catch{}});

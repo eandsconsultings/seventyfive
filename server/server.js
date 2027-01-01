@@ -10,6 +10,9 @@ fs.mkdirSync(path.join(DATA,'u'),{recursive:true});
 const wp=require('./push.js'),VAPID=wp.keys(DATA),CONTACT=process.env.CONTACT||'https://github.com/eandsconsultings/seventyfive';
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 const write=async(f,s)=>{const t=f+'.'+crypto.randomBytes(4).toString('hex')+'.tmp';await fsp.writeFile(t,s);await fsp.rename(t,f)};
+const pk=require('./passkey.js');
+/* the one address passkeys work on. On a test copy it is whatever localhost port is running. */
+const HOME=process.env.ORIGIN||'',home=q=>{const o=HOME||(!LIVE?'http://'+q.headers.host:'');return o?[o,new URL(o).hostname]:null};
 /* ---- people ---- */
 const PF=path.join(DATA,'people.json');let P={users:{},sessions:{}};
 try{P=JSON.parse(fs.readFileSync(PF,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
@@ -44,7 +47,9 @@ const send=(r,code,o,h={})=>{const s=JSON.stringify(o);r.writeHead(code,{...HEAD
 const cookie=(v,age)=>`${COOKIE}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${LIVE?'; Secure':''}`;
 const token=q=>{const m=(q.headers.cookie||'').split(/;\s*/).find(c=>c.startsWith(COOKIE+'='));return m?sha(m.slice(COOKIE.length+1)):''};
 const me=q=>{const s=P.sessions[token(q)];return s&&s.until>Date.now()&&P.users[s.u]||null};
-const login=u=>{const t=crypto.randomBytes(32).toString('base64url');P.sessions[sha(t)]={u:u.id,until:Date.now()+DAYS*864e5};return cookie(t,DAYS*86400)};
+const login=(u,how='pw')=>{const t=crypto.randomBytes(32).toString('base64url');P.sessions[sha(t)]={u:u.id,until:Date.now()+DAYS*864e5,at:Date.now(),how};return cookie(t,DAYS*86400)};
+/* just proved it is them, minutes ago */
+const fresh=(q,how)=>{const s=P.sessions[token(q)];return!!s&&s.at>Date.now()-6e5&&(!how||s.how===how)};
 const endAll=(id,but)=>{for(const k in P.sessions)if(P.sessions[k].u===id&&k!==but)delete P.sessions[k]};
 const email=v=>{const e=String(v??'').trim().toLowerCase();if(!/^[^\s@<>"']{1,64}@[^\s@<>"']{1,180}\.[^\s@<>"']{2,}$/.test(e))throw bad(400,'Enter a full email, like name@example.com.');return e};
 const pass=v=>{if(typeof v!=='string'||v.length<10)throw bad(400,'Use at least 10 characters for the password.');if(v.length>200)throw bad(400,'That password is too long.');return v};
@@ -67,17 +72,29 @@ const API={
   'POST /api/login':async(q,r)=>{const b=await json(q),e=String(b.email??'').trim().toLowerCase().slice(0,250),a='in:'+ipOf(q),k='in:'+e;
     if(over(a,LIMIT.tries*3)||over(k,LIMIT.tries))throw bad(429,'Too many wrong tries. Wait 15 minutes, or use your recovery code.');
     const u=byEmail.get(e);if(!await checkPw(String(b.password??'').slice(0,200),u&&u.pw)){hit(a,9e5);hit(k,9e5);throw bad(401,'That email and password do not match.')}
-    hits.delete(k);const c=login(u);await saveP();send(r,200,{user:{id:u.id,email:u.email}},{'Set-Cookie':c})},
+    hits.delete(k);const c=login(u);await saveP();send(r,200,{user:{id:u.id,email:u.email},keys:(u.keys||[]).length},{'Set-Cookie':c})},
   'POST /api/reset':async(q,r)=>{const b=await json(q),e=String(b.email??'').trim().toLowerCase().slice(0,250),a='rc:'+ipOf(q);if(over(a,LIMIT.tries))throw bad(429,'Too many wrong tries. Wait 15 minutes.');
     const p=pass(b.password),u=byEmail.get(e),g=sha(plain(b.code??''));if(!crypto.timingSafeEqual(Buffer.from(g),Buffer.from(u?u.code:sha('nobody')))||!u){hit(a,9e5);throw bad(401,'That email and recovery code do not match.')}
-    u.pw=await makePw(p);const code=newCode();u.code=sha(plain(code));endAll(u.id);hits.delete('in:'+e);const c=login(u);await saveP();send(r,200,{user:{id:u.id,email:u.email},code},{'Set-Cookie':c})},
+    u.pw=await makePw(p);const code=newCode();u.code=sha(plain(code));u.keys=[];endAll(u.id);hits.delete('in:'+e);const c=login(u);await saveP();send(r,200,{user:{id:u.id,email:u.email},code},{'Set-Cookie':c})},
+  'POST /api/passkey/start':async(q,r)=>{const o=home(q);if(!o)throw bad(400,'Face ID is not available here.');send(r,200,{challenge:pk.ask('in'),host:o[1]})},
+  'POST /api/passkey/login':async(q,r)=>{const b=await json(q),o=home(q),a='fk:'+ipOf(q);if(over(a,LIMIT.tries*3))throw bad(429,'Too many tries. Wait 15 minutes, or use your password.');
+    const id=String(b.id||'').slice(0,1400);let u=null,c=null;if(id)for(const x of Object.values(P.users)){c=x.keys?.find(k=>k.id===id);if(c){u=x;break}}
+    if(!o||!pk.verify(b,c,o[0],o[1])){hit(a,9e5);throw bad(401,u?'That did not work. Try again, or use your password.':'This one is not connected to an account any more. Use your password.')}
+    const k=login(u,'key');await saveP();send(r,200,{user:{id:u.id,email:u.email},keys:u.keys.length},{'Set-Cookie':k})},
   'POST /api/logout':async(q,r)=>{const t=token(q);if(P.sessions[t]){delete P.sessions[t];await saveP()}send(r,200,{ok:true},{'Set-Cookie':cookie('',0)})},
-  'GET /api/me':async(q,r)=>{const u=me(q);send(r,200,{user:u?{id:u.id,email:u.email}:null})},
+  'GET /api/me':async(q,r)=>{const u=me(q);send(r,200,{user:u?{id:u.id,email:u.email}:null,keys:(u?.keys||[]).length})},
 };
 const MINE={
-  'POST /api/password':async(q,r,u)=>{const b=await json(q),k='pw:'+u.id;if(over(k,LIMIT.tries))throw bad(429,'Too many wrong tries. Wait 15 minutes.');const p=pass(b.next);if(!await checkPw(String(b.password??'').slice(0,200),u.pw)){hit(k,9e5);throw bad(403,'That is not your current password.')}
+  'POST /api/passkey/new':async(q,r,u)=>{const b=await json(q),o=home(q),k='pw:'+u.id;if(!o)throw bad(400,'Face ID is not available here.');if(over(k,LIMIT.tries))throw bad(429,'Too many wrong tries. Wait 15 minutes.');
+    /* right after logging in is enough. Later, a phone left unlocked must not be able to add itself */
+    if(!fresh(q)&&!await checkPw(String(b.password??'').slice(0,200),u.pw)){hit(k,9e5);throw bad(403,b.password?'That is not your password.':'Enter your password first.')}
+    send(r,200,{challenge:pk.ask('add',u.id),host:o[1],user:Buffer.from(u.id).toString('base64url'),email:u.email,have:(u.keys||[]).map(x=>x.id)})},
+  'POST /api/passkey/add':async(q,r,u)=>{const b=await json(q),o=home(q),c=o&&pk.add(b,u.id,o[0],o[1]);if(!c)throw bad(400,'That did not go through. Try again.');if(Object.values(P.users).some(x=>x.keys?.some(k=>k.id===c.id)))throw bad(409,'That is already set up.');
+    u.keys=[...(u.keys||[]),c].slice(-10);await saveP();send(r,200,{keys:u.keys.length})},
+  'POST /api/passkey/off':async(q,r,u)=>{u.keys=[];await saveP();send(r,200,{keys:0})},
+  'POST /api/password':async(q,r,u)=>{const b=await json(q),k='pw:'+u.id;if(over(k,LIMIT.tries))throw bad(429,'Too many wrong tries. Wait 15 minutes.');const p=pass(b.next);if(!fresh(q,'key')&&!await checkPw(String(b.password??'').slice(0,200),u.pw)){hit(k,9e5);throw bad(403,'That is not your current password.')}
     u.pw=await makePw(p);endAll(u.id,token(q));await saveP();send(r,200,{ok:true})},
-  'POST /api/code':async(q,r,u)=>{const b=await json(q),k='pw:'+u.id;if(over(k,LIMIT.tries))throw bad(429,'Too many wrong tries. Wait 15 minutes.');if(!await checkPw(String(b.password??'').slice(0,200),u.pw)){hit(k,9e5);throw bad(403,'That is not your password.')}
+  'POST /api/code':async(q,r,u)=>{const b=await json(q),k='pw:'+u.id;if(over(k,LIMIT.tries))throw bad(429,'Too many wrong tries. Wait 15 minutes.');if(!fresh(q,'key')&&!await checkPw(String(b.password??'').slice(0,200),u.pw)){hit(k,9e5);throw bad(403,'That is not your password.')}
     const code=newCode();u.code=sha(plain(code));await saveP();send(r,200,{code})},
   'POST /api/delete':async(q,r,u)=>{const b=await json(q),k='pw:'+u.id;if(over(k,LIMIT.tries))throw bad(429,'Too many wrong tries. Wait 15 minutes.');if(!await checkPw(String(b.password??'').slice(0,200),u.pw)){hit(k,9e5);throw bad(403,'That is not your password.')}
     await lock(u.id,async()=>{endAll(u.id);delete P.users[u.id];byEmail.delete(u.email);await saveP();await fsp.rm(dir(u),{recursive:true,force:true})});send(r,200,{ok:true},{'Set-Cookie':cookie('',0)})},
