@@ -58,9 +58,13 @@ main{position:relative;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 #tabs button{background:none;border:0;border-radius:0;flex-direction:column;gap:3px;font-size:14px;font-weight:500;min-height:64px;padding:6px 2px;color:var(--soft)}
 #tabs button span{display:grid;place-items:center;width:52px;height:28px;border-radius:14px}
 #tabs [aria-current]{color:var(--ink);font-weight:600}#tabs [aria-current] span{background:var(--done);color:var(--ondone)}
-.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:20px 0}
-.grid button{padding:0;min-height:0;aspect-ratio:1;border:0;background:none;font:400 25px/1 var(--d);color:#8f8f8f}
-.grid .d{background:var(--done);color:var(--ondone)}.grid .n{border:2px solid var(--go);color:var(--ink);font-weight:500}.grid .n.d{color:var(--ondone)}.grid .o{border:1px dashed var(--bad);color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:10px 0 20px}
+.grid button{position:relative;display:block;height:clamp(40px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 242px)/11 - 6px),58px);min-height:0;padding:0;border:1px solid #2b2b2b;border-radius:9px;background:#060606;font:400 20px/1 var(--d);color:#9a9a9a;text-align:left;overflow:hidden}
+.grid button>b{position:absolute;left:6px;top:4px;font-weight:400}
+.grid .d{border:1.5px solid var(--go);color:#fff;background:radial-gradient(90% 70% at 85% 12%,#45180299,#0000),radial-gradient(70% 60% at 20% 95%,#3a140299,#0000),#1d0c02}
+.grid .d svg{position:absolute;right:5%;bottom:7%;height:64%;width:auto}.grid .d>b{z-index:1;text-shadow:0 0 4px #1d0c02}
+.grid .n{border:2.5px solid var(--go);color:#fff;background:#000}.grid .o{border:1.5px dashed var(--bad);color:var(--bad);background:#000}
+#top:has(.prog){padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:2px}#top:has(.prog) h1.t{margin:6px 0 4px -1px}#top .prog+.say{font-size:17px;line-height:1.25}.hot{color:var(--go)}.prog{display:flex;align-items:center;gap:12px;margin:0 0 5px;font-style:italic;font-size:16px;line-height:1.2}.prog div{flex:1;height:12px;border-radius:6px;background:#2a2a2b;overflow:hidden}.prog i{display:block;height:100%;min-width:0;border-radius:6px;background:var(--go)}.prog+.say{font-style:italic}
 .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-block:1px solid var(--line);padding:16px 0}.figs b{display:block;font:400 44px/1 var(--d)}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.pair img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--panel);display:block;margin-top:8px}
 .thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.thumbs button{padding:0;border:0;flex-direction:column;gap:4px;font-size:13px;font-weight:400}.thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:var(--panel)}
@@ -346,15 +350,18 @@ function dayView(d){
 }
 const T_all=t=>Object.values(t).every(Boolean), T_any=x=>!!(x.w0?.run||x.w1?.run);
 
+/* the brush check from Mike's drawing */
+const BRUSH='<svg viewBox="0 0 76.2 68.4" aria-hidden="true"><path fill="var(--go)" d="M76.2 0.0L72.8 1.6L71.0 1.2L66.0 4.6L64.0 5.2L63.0 6.4L60.4 7.2L55.6 10.8L35.2 31.2L19.6 49.4L18.2 49.2L9.8 39.6L7.8 39.2L4.2 36.8L3.0 37.0L2.6 38.6L1.0 39.0L1.0 40.6L0.0 41.8L0.6 44.2L3.2 49.2L7.8 55.6L14.2 66.4L17.0 68.4L20.2 68.0L23.2 66.0L24.4 63.8L37.8 48.6L39.2 46.2L46.4 37.8L52.6 31.8L56.6 26.6L64.2 19.2L65.4 17.4L66.0 15.0L71.4 9.4L70.8 8.4L71.0 7.2L74.0 3.8Z"/></svg>';
 function daysView(){
   const s=S.p.start,t=today(),n=num(t);let c=0,g='';const tot={h:0,oz:0,pg:0};
   for(let i=1;i<=75;i++){const d=plus(s,i-1),w=d<=t&&won(d),x=D(d);if(w)c++;
     if(d<=t){for(const k of['w0','w1'])tot.h+=x[k]?.min||0;tot.oz+=x.oz||0;tot.pg+=x.pages||0}
     const cl=[w&&'d',d===t&&'n',!w&&d<t&&'o'].filter(Boolean).join(' ');
-    g+=`<button class="${cl}" data-a="view" data-d="${d}" ${d>t?'disabled style="opacity:1"':''} aria-label="Day ${i}, ${fmtD(d)}${w?', done':d<t?', unfinished':d===t?', today':''}">${i}</button>`}
-  head(c+' of 75 done',n<1?'Day 1 is '+fmtD(s)+'.':`Day 75 is ${fmtD(plus(s,74),{weekday:'long',month:'long',day:'numeric'})}.`);
+    g+=`<button class="${cl}" data-a="view" data-d="${d}" ${d>t?'disabled style="opacity:1"':''} aria-label="Day ${i}, ${fmtD(d)}${w?', done':d<t?', unfinished':d===t?', today':''}"><b>${i}</b>${w?BRUSH:''}</button>`}
+  const pc=+(c/75*100).toFixed(1);
+  head(`<span class="hot">${c}</span> of 75 done`,'',`<div class="prog"><div role="progressbar" aria-label="Days done" aria-valuemin="0" aria-valuemax="75" aria-valuenow="${c}"><i style="width:${pc}%"></i></div><span>${pc}%</span></div><p class="say">${n<1?'Day 1 is '+fmtD(s)+'.':`Day 75 is ${fmtD(plus(s,74),{weekday:'long',month:'long',day:'numeric'})}.`}</p>`);
   const past=S.p.past||[];
-  return`<section><div class="grid">${g}</div><p class="sm soft">Tap any day so far to see it or fix it.</p></section>
+  return`<section style="padding-top:0"><div class="grid">${g}</div><p class="sm soft">Tap any day so far to see it or fix it.</p></section>
   <section><h2 style="margin-bottom:12px">This run so far</h2><div class="figs"><div><b>${(tot.h/60).toFixed(tot.h%60?1:0)}</b><small class="soft">hours trained</small></div><div><b>${+(tot.oz/128).toFixed(1)}</b><small class="soft">gallons of water</small></div><div><b>${tot.pg}</b><small class="soft">pages read</small></div></div></section>
   <section><h2>Weight</h2>${weightChart()}</section>
   <section><h2>Notes</h2>${(L=>L.length?L.map(d=>`<button class="notebtn" data-a="view" data-d="${d}"><b>${esc(runOf(d))}</b> <span class="soft sm">${esc(fmtD(d))}</span><span class="nt">${esc(D(d).note)}</span></button>`).join(''):'<p class="soft" style="margin-top:6px">Nothing written yet. The notes box is at the bottom of each day.</p>')(Object.keys(S.days).filter(d=>(D(d).note||'').trim()).sort().reverse())}</section>
